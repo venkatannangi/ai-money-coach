@@ -62,7 +62,7 @@ def test_a_run_can_be_started_followed_and_read(live):
     assert [e[0] for e in events[:-1]] == list(range(1, len(events)))
     assert events[-1][1:] == ("end", {"status": "ready", "problem": ""})
     messages = [e[2]["message"] for e in events[:-1]]
-    for expected in ("Coach started", "Categoriser categorised 12 merchants", "Waste Finder reported 4 findings", "Planner proposed 4 actions"):
+    for expected in ("Coach handed out the tasks", "Planner took over with the team's results", "Coach finished your summary", "Categoriser categorised 12 merchants", "Waste Finder reported 4 findings", "Planner proposed 4 actions"):
         assert expected in messages
     run = live.client.get(live.url).json()
     assert (run["status"], run["summary"], len(run["findings"]), len(run["plan"]["actions"])) == ("ready", SUMMARY, 4, 4)
@@ -95,6 +95,18 @@ def test_a_failed_run_explains_itself_and_can_be_tried_again(live):
     live.steps["waste_finder"][:] = [live.make["findings"]]
     again = finish(live)
     assert again[-1][2]["status"] == "ready" and again[0][0] == 1
+    # The panel must not mix in steps from the failed attempt.
+    assert "Planner had a problem and is trying again" not in [e[2].get("message") for e in again]
+
+
+def test_closing_the_app_during_an_analysis_says_so(live):
+    live.pause = 5
+    live.client.post(f"{live.url}/analyse", json=GOAL)
+    time.sleep(0.2)
+    live.client.__exit__(None, None, None)  # shuts the server down
+    assert rows(live.path, "SELECT status, problem FROM runs")[0] == {
+        "status": "failed", "problem": "The app was closed during the analysis. Please try again."}
+    live.client.__enter__()
 
 
 def test_only_one_analysis_at_a_time(live):
@@ -174,6 +186,24 @@ def test_only_approved_actions_count(live):
     assert change("Cancel Ironleaf Gym", percent=10).status_code == 422
     assert change("Cancel Ironleaf Gym", status="done").status_code == 422
     assert live.client.patch(f"{live.url}/actions/9999", json={"status": "approved"}).status_code == 404
+
+
+def test_a_payment_can_be_reduced_instead_of_cancelled(live):
+    finish(live)
+    gym = next(a for a in live.client.get(live.url).json()["plan"]["actions"] if a["title"] == "Cancel Ironleaf Gym")
+
+    def change(**body):
+        response = live.client.patch(f"{live.url}/actions/{gym['id']}", json=body)
+        plan = response.json()
+        return response.status_code, plan, next((a for a in plan.get("actions", []) if a["id"] == gym["id"]), None)
+
+    _, plan, action = change(status="approved", new_pence=2000)
+    assert (action["type"], action["title"], action["new_pence"]) == ("reduce", "Reduce Ironleaf Gym", 2000)
+    assert plan["approved_monthly_pence"] == 1499
+    assert change(new_pence=3499)[0] == 422  # must be lower than now
+    assert live.client.get(live.url).json()["plan"]["approved_monthly_pence"] == 1499  # and nothing changed
+    _, plan, action = change(new_pence=0)
+    assert (action["type"], action["status"], plan["approved_monthly_pence"]) == ("cancel", "approved", 3499)
 
 
 def test_the_plan_cannot_be_reviewed_before_it_is_ready(tmp_path):

@@ -4,7 +4,9 @@ import { goalMonths, money, readPounds, showMonth } from "./format";
 
 const SAMPLE_GOAL = { name: "Holiday", pence: 120000, date: "2027-08-01" };
 
-export function GoalCard({ run, onChanged }: { run: Run; onChanged: () => Promise<void> }) {
+type Props = { run: Run; onStarted: () => Promise<void>; onReview: () => void };
+
+export function GoalCard({ run, onStarted, onReview }: Props) {
   const months = goalMonths(run.overview.to, new Date());
   const first = run.goal ?? (run.is_sample ? SAMPLE_GOAL : null);
   const firstMonth = first?.date.slice(0, 7) ?? "";
@@ -22,16 +24,15 @@ export function GoalCard({ run, onChanged }: { run: Run; onChanged: () => Promis
         </h2>
         {run.status === "analysing" ? (
           <p role="status">
-            <span className="working" aria-hidden="true" /> The AI team is looking through your payments. This usually
+            <span className="dot" aria-hidden="true" /> The AI team is looking through your payments. This usually
             takes about a minute.
           </p>
         ) : (
           <>
             <p>{run.summary}</p>
-            <p className="quiet">
-              Analysis finished: {run.findings.length} {run.findings.length === 1 ? "finding" : "findings"} and{" "}
-              {run.plan.actions.length} suggested {run.plan.actions.length === 1 ? "action" : "actions"}.
-            </p>
+            <button className="primary" onClick={onReview}>
+              Review your plan
+            </button>
           </>
         )}
       </section>
@@ -53,7 +54,7 @@ export function GoalCard({ run, onChanged }: { run: Run; onChanged: () => Promis
       setBusy(false);
       return;
     }
-    await onChanged();
+    await onStarted();
     setBusy(false);
   }
 

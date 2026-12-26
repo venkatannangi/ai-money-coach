@@ -1,7 +1,10 @@
-import { useState } from "react";
-import type { Run } from "./api";
+import { useCallback, useRef, useState } from "react";
+import { AgentPanel } from "./AgentPanel";
+import type { Plan, Run } from "./api";
 import { money, showDay, showMonth } from "./format";
+import { Findings } from "./Findings";
 import { GoalCard } from "./GoalCard";
+import { PlanReview } from "./PlanReview";
 
 const NEEDS_REVIEW = "Needs review";
 
@@ -193,7 +196,12 @@ function Transactions({ run }: { run: Run }) {
   );
 }
 
-export function Dashboard({ run, onChanged }: { run: Run; onChanged: () => Promise<void> }) {
+type Props = { run: Run; onChanged: () => Promise<void>; onPlan: (plan: Plan) => void };
+
+export function Dashboard({ run, onChanged, onPlan }: Props) {
+  const [attempt, setAttempt] = useState(0); // each new analysis gets a fresh panel
+  const planCard = useRef<HTMLElement>(null);
+  const refresh = useCallback(() => void onChanged(), [onChanged]);
   return (
     <div className="dashboard">
       <div>
@@ -204,7 +212,24 @@ export function Dashboard({ run, onChanged }: { run: Run; onChanged: () => Promi
         </p>
       </div>
       <Totals run={run} />
-      <GoalCard run={run} onChanged={onChanged} />
+      <GoalCard
+        run={run}
+        onStarted={async () => {
+          setAttempt((n) => n + 1);
+          await onChanged();
+        }}
+        onReview={() => {
+          planCard.current?.focus({ preventScroll: true });
+          planCard.current?.scrollIntoView();
+        }}
+      />
+      {run.status !== "imported" && <AgentPanel key={attempt} run={run} onChanged={refresh} />}
+      {run.status === "ready" && (
+        <>
+          <Findings run={run} />
+          <PlanReview run={run} onPlan={onPlan} ref={planCard} />
+        </>
+      )}
       <Categories run={run} />
       <div className="pair">
         <Months run={run} />

@@ -1,9 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
-import { ApiError, getRun, type Run } from "./api";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ApiError, getRun, type Plan, type Run } from "./api";
 import { Dashboard } from "./Dashboard";
 import { Start } from "./Start";
-
-const CHECK_EVERY_MS = 2000;
 
 // The run's ID stays in the address, so a refresh doesn't lose the dashboard.
 const idFromAddress = () => /^#run=([\w-]+)$/.exec(location.hash)?.[1] ?? null;
@@ -19,14 +17,18 @@ export function App() {
     return () => removeEventListener("hashchange", follow);
   }, []);
 
+  const newest = useRef(0);
   const load = useCallback(async (id: string) => {
+    const request = ++newest.current;
+    // Skip answers that arrive late, or after the user has moved on.
+    const outdated = () => request !== newest.current || idFromAddress() !== id;
     try {
       const latest = await getRun(id);
-      if (idFromAddress() !== id) return; // the user has moved on
+      if (outdated()) return;
       setRun(latest);
       setProblem("");
     } catch (error) {
-      if (idFromAddress() !== id) return;
+      if (outdated()) return;
       setProblem((error as Error).message);
       if (error instanceof ApiError && error.status === 404) location.hash = "";
     }
@@ -40,12 +42,14 @@ export function App() {
     }
   }, [runId, load]);
 
-  const working = run?.status === "analysing";
-  useEffect(() => {
-    if (!working || !runId) return;
-    const timer = setInterval(() => void load(runId), CHECK_EVERY_MS);
-    return () => clearInterval(timer);
-  }, [working, runId, load]);
+  const reload = useCallback(async () => {
+    if (runId) await load(runId);
+  }, [runId, load]);
+
+  const showPlan = useCallback((plan: Plan) => {
+    newest.current++; // an older answer must not undo this
+    setRun((before) => before && { ...before, plan });
+  }, []);
 
   return (
     <>
@@ -71,7 +75,7 @@ export function App() {
           />
         )}
         {runId && !run && !problem && <p role="status">Loading your dashboard…</p>}
-        {runId && run && <Dashboard key={run.id} run={run} onChanged={() => load(run.id)} />}
+        {runId && run && <Dashboard key={run.id} run={run} onChanged={reload} onPlan={showPlan} />}
       </main>
       <footer>
         <p>

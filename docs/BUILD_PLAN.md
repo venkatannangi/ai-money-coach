@@ -255,10 +255,9 @@ Run 5 also showed the Helper giving a total that was too low, because some payme
 
 **Carry forward**
 
-- Starting a real AI analysis from the browser hasn't been tried yet.
-- The dashboard checks for news every two seconds. Hour 11 replaces that with live events.
+- A real AI analysis from the browser was left for hour 11, where it worked.
 
-To run the app, start the backend from `backend/` with `../.venv/bin/python -m uvicorn app.api:app --port 8000`, and the web page from `frontend/` with `npm install` (first time only) and `npm run dev`. Then open http://localhost:5173.
+To run the app, start the backend from `backend/` with `../.venv/bin/python -m uvicorn app.api:app --port 8000 --timeout-graceful-shutdown 2`, and the web page from `frontend/` with `npm install` (first time only) and `npm run dev`. Then open http://localhost:5173.
 
 ### Hour 11: Agent activity panel
 
@@ -267,6 +266,31 @@ To run the app, start the backend from `backend/` with `../.venv/bin/python -m u
 
 **Done when:** someone who hasn't seen the app can say what each agent is doing.
 
+**Result (26 December 2026): built and checked, but not yet shown to a newcomer.** The browser test ran the real agent pipeline with scripted models, so no free calls were used.
+
+- Each agent has a card with its job, status, latest message, skill and discoveries. Arrows show who hands over to whom, and every step can be opened as a list.
+- The dashboard updates while the agents work, using live events instead of checking every two seconds.
+- Refreshing the page mid-run loses nothing.
+
+Testing also found and fixed four problems:
+
+| Problem | Fix |
+|---|---|
+| A retry showed steps from the failed attempt | Old steps are cleared when a new attempt starts |
+| The page said "Working" for ever if the backend stopped | The dev server now drops the dead connection, and the page recovers by itself |
+| Closing the app mid-run gave no reason | The run now says the app was closed |
+| A stopped backend kept working in the background | The start command has a two-second shutdown limit |
+
+**First real AI run from the browser (26 December 2026): worked in 8 seconds.**
+
+- All 129 categories and all four planted issues were right, with no extra findings.
+- The plan saves £183.97 a month, and the goal needs £171.43.
+- The Planner reached the target first time, so there was no minute-long wait. Earlier runs took about 67 seconds, so expect either on demo day.
+- It again proposed cancelling both streaming services. The plan has only £12.54 to spare, so rejecting almost any action misses the goal.
+- After pressing Start for the first time, the page took about four seconds to show the panel.
+
+**Still to do:** show it to someone who hasn't seen the app.
+
 ### Hour 12: Findings, plan and approval
 
 - Show each finding with its reason, figures and transactions.
@@ -274,6 +298,19 @@ To run the app, start the backend from `backend/` with `../.venv/bin/python -m u
 - Update the monthly saving and goal forecast after each choice.
 
 **Done when:** the main flow, from upload to approved plan, works in the browser.
+
+**Result (26 December 2026): done.** Checked in a browser with scripted agents, so no free calls were used: CSV upload, goal, analysis, findings, then approving, editing and rejecting actions.
+
+- Each finding shows its amount, reason and the payments behind it.
+- The approved saving, progress bar and forecast update after every choice, and choices survive a refresh.
+- "Cancel" actions can be edited too: **Pay less instead** turns one into a price reduction, and a new cost of £0 turns it back.
+- A query about a duplicate charge can only be approved or rejected, because it has no amount to edit. Its possible refund is never counted in the monthly saving.
+- Bad edits and a stopped backend show a clear message and change nothing.
+
+**Carry forward**
+
+- The new screens haven't been used with a real AI plan yet.
+- The Planner still tends to cancel both streaming services, which leaves little room to reject anything.
 
 ### Hour 13: Chat and voice helper
 

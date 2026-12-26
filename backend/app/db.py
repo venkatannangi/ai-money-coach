@@ -133,6 +133,8 @@ def start_analysis(conn: sqlite3.Connection, run_id: str, goal_name: str, goal_p
             " WHERE id = ? AND status IN ('imported', 'failed')",
             (goal_name, goal_pence, goal_date.isoformat(), run_id),
         ).rowcount
+        if changed:  # a new attempt starts with an empty activity panel
+            conn.execute("DELETE FROM run_events WHERE run_id = ?", (run_id,))
     if not changed:
         raise ValueError("This run doesn't exist or has already been analysed.")
 
@@ -148,12 +150,14 @@ def finish_analysis(
         )
 
 
+INTERRUPTED = "The app was closed during the analysis. Please try again."
+
+
 def fail_interrupted_runs(conn: sqlite3.Connection) -> None:
     """At start-up nothing can still be running, so free any run a crash left behind."""
     with conn:
         conn.execute(
-            "UPDATE runs SET status = 'failed', problem = 'The app was closed during the analysis. Please try again.'"
-            " WHERE status = 'analysing'"
+            "UPDATE runs SET status = 'failed', problem = ? WHERE status = 'analysing'", (INTERRUPTED,)
         )
 
 

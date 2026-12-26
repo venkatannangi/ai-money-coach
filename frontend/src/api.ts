@@ -12,6 +12,48 @@ export type Transaction = {
   needs_review: boolean;
 };
 
+export type Finding = {
+  id: number;
+  title: string;
+  reason: string;
+  certainty: "confirmed" | "possible";
+  monthly_pence: number;
+  one_off_pence: number;
+  old_pence: number | null;
+  new_pence: number | null;
+  transaction_ids: number[];
+};
+
+export type Action = {
+  id: number;
+  type: "cancel" | "reduce" | "trim_category" | "query_charge";
+  title: string;
+  reason: string;
+  effort: "easy" | "medium" | "hard";
+  status: "proposed" | "approved" | "rejected";
+  finding_id: number | null;
+  monthly_pence: number;
+  percent: number | null;
+  new_pence: number | null;
+  current_pence: number | null;
+};
+
+export type Plan = {
+  actions: Action[];
+  approved_monthly_pence: number;
+  approved_one_off_pence: number;
+  proposed_monthly_pence: number;
+  forecast: {
+    needed_per_month_pence: number;
+    finish_month: string | null;
+    on_track: boolean;
+    short_by_per_month_pence: number;
+  } | null;
+  forecast_problem: string;
+};
+
+export type ActionChange = { status?: Action["status"]; new_pence?: number; percent?: number };
+
 export type Run = {
   id: string;
   status: Status;
@@ -32,9 +74,12 @@ export type Run = {
   };
   recurring: { merchant: string; monthly_pence: number; essential: boolean }[];
   transactions: Transaction[];
-  findings: unknown[];
-  plan: { actions: unknown[] };
+  findings: Finding[];
+  plan: Plan;
 };
+
+/** One step an agent took. The message is written by the backend and ready to show. */
+export type AgentEvent = { id: number; agent: string; kind: string; message: string; created_at: string };
 
 /** A problem with a message that is ready to show. */
 export class ApiError extends Error {
@@ -78,3 +123,43 @@ export const startAnalysis = (id: string, goal: Goal) =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(goal),
   });
+
+export const changeAction = (runId: string, actionId: number, change: ActionChange) =>
+  call<Plan>(`/${runId}/actions/${actionId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(change),
+  });
+
+/**
+ * Follows a run's agents from the first step, then calls onEnd. Returns a function that stops following.
+ * The browser resumes after a dropped connection; this also starts again if the backend was down for a while.
+ */
+export function followAgents(id: string, onEvent: (event: AgentEvent) => void, onEnd: () => void, onLost: () => void) {
+  let source: EventSource;
+  let retry: ReturnType<typeof setTimeout>;
+  let last = 0;
+  const connect = () => {
+    source = new EventSource(`/api/runs/${id}/events`);
+    source.onmessage = (message) => {
+      const sequence = Number(message.lastEventId);
+      if (sequence <= last) return; // a new connection repeats the steps we already have
+      last = sequence;
+      onEvent({ id: sequence, ...JSON.parse(message.data) });
+    };
+    source.addEventListener("end", () => {
+      source.close();
+      onEnd();
+    });
+    source.onerror = () => {
+      if (source.readyState !== EventSource.CLOSED) return; // the browser is already reconnecting
+      onLost();
+      retry = setTimeout(connect, 3000);
+    };
+  };
+  connect();
+  return () => {
+    clearTimeout(retry);
+    source.close();
+  };
+}

@@ -113,11 +113,13 @@ def review_action(
             raise NotFound("This action doesn't exist.")
         if s.run["status"] != "ready":
             raise NotAllowed("Wait for the analysis to finish before reviewing the plan.")
-        parameters = json.loads(row["parameters"])
+        kind, parameters = row["type"], json.loads(row["parameters"])
         if new_pence is not None:
-            if row["type"] != "reduce":
-                raise PlanProblem("Only a price reduction has a new cost to edit.")
-            parameters["new_pence"] = new_pence
+            if kind not in ("cancel", "reduce"):
+                raise PlanProblem("Only a regular payment has a new cost to edit.")
+            # Paying less instead of cancelling is a reduction, and paying nothing is a cancellation.
+            kind = "reduce" if new_pence else "cancel"
+            parameters = {"payment": parameters["payment"]} | ({"new_pence": new_pence} if new_pence else {})
         if percent is not None:
             if row["type"] != "trim_category":
                 raise PlanProblem("Only a spending cut has a percentage to edit.")
@@ -125,8 +127,8 @@ def review_action(
                 raise PlanProblem(f"The percentage must be from {MIN_TRIM} to {MAX_TRIM}.")
             parameters["percent"] = percent
         conn.execute(
-            "UPDATE actions SET status = ?, parameters = ? WHERE id = ?",
-            (status or row["status"], json.dumps(parameters), action_id),
+            "UPDATE actions SET type = ?, status = ?, parameters = ? WHERE id = ?",
+            (kind, status or row["status"], json.dumps(parameters), action_id),
         )
         # Trims depend on the other actions, so work out every kept saving again.
         fresh = _Snapshot(conn, tools._run_id, tools._today())

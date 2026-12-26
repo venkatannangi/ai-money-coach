@@ -7,6 +7,15 @@ NAMES = {
 }
 
 
+# The Coach works twice, and hands over to the others in between.
+COACH_STEPS = {
+    ("started", "briefs"): "is deciding what each agent should do",
+    ("finished", "briefs"): "handed out the tasks",
+    ("started", "summary"): "is writing your summary",
+    ("finished", "summary"): "finished your summary",
+}
+
+
 def _count(number: int, thing: str) -> str:
     return f"{number} {thing}{'' if number == 1 else 's'}"
 
@@ -33,12 +42,14 @@ def _tool_message(tool: str, data: dict) -> str | None:
 def describe(activity: Activity) -> str | None:
     """A message for the user, or None if the step isn't worth showing."""
     text = {
-        "started": "started",
+        "started": "took over with the team's results" if activity.agent == "planner" else "started",
         "finished": "finished",
         "waiting": "is waiting for the free AI service, which can take up to a minute",
         "retrying": "had a problem and is trying again",
         "skill_loaded": f"loaded the {activity.detail} skill",
     }.get(activity.kind)
+    if activity.agent == "coach":
+        text = COACH_STEPS.get((activity.kind, activity.detail), text)
     if activity.kind == "tool_finished":
         text = _tool_message(activity.detail, activity.data)
     return f"{NAMES[activity.agent]} {text}" if text else None

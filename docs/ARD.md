@@ -178,7 +178,7 @@ Goal forecast = target amount ÷ approved monthly saving, rounded up to whole mo
 | `POST /api/runs/{id}/analyse` | Save the goal and start the agents |
 | `GET /api/runs/{id}/events` | Live agent activity (SSE), resumable after a dropped connection |
 | `GET /api/runs/{id}` | Status, dashboard, findings and plan |
-| `PATCH /api/runs/{id}/actions/{action_id}` | Approve, edit or reject an action |
+| `PATCH /api/runs/{id}/actions/{action_id}` | Approve, edit or reject an action. A new cost turns a cancellation into a reduction |
 | `DELETE /api/runs/{id}` | Delete the run, its chat and its agent history |
 | `POST /api/runs/{id}/messages` | Ask the helper; typed and spoken questions use the same endpoint |
 | `PATCH /api/runs/{id}/transactions/{transaction_id}` | Correct a category (P1) |
@@ -195,11 +195,13 @@ ADK reports each step an agent takes, including tool calls and skill loading. Th
 
 | Agent event | Message shown |
 |---|---|
+| Coach hands over | "Coach handed out the tasks" |
 | Specialist starts | "Waste Finder started" |
 | Skill loaded | "Waste Finder loaded the subscription-audit skill" |
-| Tool called | "Checking 6 recurring charges" |
-| Finding saved | "Found a price rise" |
+| Work list given | "Waste Finder has 7 possible issues to check" |
+| Findings saved | "Waste Finder reported 4 findings", with each one named on its card |
 | Specialist finishes | "Waste Finder finished" |
+| Planner starts | "Planner took over with the team's results" |
 
 **The first thing to prove in the build** is that a free Groq model can reliably load a skill and call our tools through ADK, because the whole demo depends on it.
 

@@ -82,22 +82,22 @@ async def analyse(
                     raise
                 on_activity(Activity(role, "retrying"))
 
-    async def coach(job, *fallback):
+    async def coach(step: str, job, fallback):
         """The Coach only writes text, so a failure here shouldn't stop the run."""
-        on_activity(Activity("coach", "started"))
+        on_activity(Activity("coach", "started", step))
         try:
             return await job(goal_name, tools, budget)
         except AgentError as error:
             outcome.notes.append(f"coach: {str(error)[:200]}")
-            return fallback[0]
+            return fallback
         finally:
-            on_activity(Activity("coach", "finished"))
+            on_activity(Activity("coach", "finished", step))
 
     try:
         db.start_analysis(conn, run_id, goal_name, goal_pence, goal_date)
         try:
             async with asyncio.timeout(max_seconds):
-                briefs = await coach(write_briefs, {r: CoachText(t, False) for r, t in DEFAULT_BRIEFS.items()})
+                briefs = await coach("briefs", write_briefs, {r: CoachText(t, False) for r, t in DEFAULT_BRIEFS.items()})
                 # An agent with nothing to do is skipped: it would have nothing to save.
                 needed = {
                     "categoriser": tools.list_unknown_merchants()["merchants"],
@@ -108,13 +108,16 @@ async def analyse(
                         if work:
                             team.create_task(specialist(role, briefs[role].text))
                 await specialist("planner", briefs["planner"].text)
-                summary = await coach(write_summary, CoachText(DEFAULT_SUMMARY, False))
+                summary = await coach("summary", write_summary, CoachText(DEFAULT_SUMMARY, False))
             outcome.succeeded, outcome.summary = True, summary.text
             outcome.notes += [f"standard text used: {r}" for r, t in {**briefs, "summary": summary}.items() if not t.from_ai]
         except Exception as error:
             cause = _first_error(error)
             outcome.problem = _explain(cause)
             outcome.notes.append(f"stopped: {type(cause).__name__}: {str(cause)[:300]}")
+        except asyncio.CancelledError:
+            outcome.problem = db.INTERRUPTED
+            raise
         return outcome
     finally:
         # Also runs if the caller cancels, so a run is never left half finished.

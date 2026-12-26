@@ -1,6 +1,8 @@
 """The web API. Start it from the backend folder with:
 
-../.venv/bin/python -m uvicorn app.api:app --port 8000
+../.venv/bin/python -m uvicorn app.api:app --port 8000 --timeout-graceful-shutdown 2
+
+The last option matters: without it, an open browser tab keeps a stopped server working in the background.
 
 It is for one person on their own computer: there is no login, so never expose it to a network.
 """
