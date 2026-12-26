@@ -412,7 +412,7 @@ The project also has a [README](../README.md) now, with setup steps, how it work
 
 ### Hour 16: Rehearse the demo
 
-- Practise the three-minute story from PRD section 10 at least three times.
+- Practise the three-minute story from PRD section 10 at least three times. The full script is in [DEMO.md](DEMO.md).
 - Rehearse once with Wi-Fi off, using the replay. Live chat and voice may not work offline, so use the backup video for that part.
 - Save the free allowance: rehearse mostly with the replay, and check the remaining limits before going on stage.
 - Test the microphone in a noisy room.

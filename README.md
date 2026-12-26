@@ -182,5 +182,5 @@ Measured with real AI on 26 December 2026. **Testing isn't finished.**
 | `frontend/src/` | The React page |
 | `skills/` | The agents' instructions |
 | `sample-data/` | Made-up statement, its answer key and the saved run |
-| `docs/` | [Product requirements](docs/PRD.md), [architecture](docs/ARD.md) and [build plan](docs/BUILD_PLAN.md) |
+| `docs/` | [Product requirements](docs/PRD.md), [architecture](docs/ARD.md), [build plan](docs/BUILD_PLAN.md), [demo script](docs/DEMO.md) and [slides](docs/Alaka.pptx) |
 | `data/` | Your local database, created on first use and ignored by git |
