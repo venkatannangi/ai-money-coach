@@ -24,8 +24,9 @@ class AgentError(RuntimeError):
 @dataclass
 class Activity:
     agent: str
-    kind: str  # started, skill_loaded, tool_called, tool_finished, finished
+    kind: str  # started, skill_loaded, tool_called, tool_finished, waiting, retrying, finished
     detail: str = ""
+    data: dict = field(default_factory=dict, repr=False)  # a tool's result
 
 
 @dataclass
@@ -43,7 +44,7 @@ def _activities(event) -> list[Activity]:
     for response in event.get_function_responses():
         data = response.response or {}
         if response.name != "load_skill":
-            found.append(Activity(event.author, "tool_finished", response.name))
+            found.append(Activity(event.author, "tool_finished", response.name, data))
         elif "error" not in data:
             found.append(Activity(event.author, "skill_loaded", str(data.get("skill_name", ""))))
     return found

@@ -13,11 +13,12 @@ import tempfile
 import time
 from pathlib import Path
 
-from app.agents import SAVE_TOOLS, build_agent, limiter_for
+from app.agents import SAVE_TOOLS, build_agent, first_message, limiter_for
 from app.coach import DEFAULT_BRIEFS, write_briefs, write_summary
 from app.figures import amounts_in, unsupported_amounts
 from app.runner import run_agent
 from app.settings import MODELS
+from app.tools import WORK_LISTS
 from checks.seed import KEY, new_run
 
 QUESTION = "How much did I spend on eating out in November?"
@@ -33,7 +34,8 @@ def rows(path, sql):
 
 
 async def specialist(role, tools, prompt=None):
-    return await run_agent(build_agent(role, tools), prompt or f"Brief from the Coach: {DEFAULT_BRIEFS[role]}",
+    prompt = prompt or first_message(DEFAULT_BRIEFS[role], getattr(tools, WORK_LISTS[role])())
+    return await run_agent(build_agent(role, tools), prompt,
                            must_save_with=SAVE_TOOLS.get(role))
 
 

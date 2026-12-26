@@ -3,6 +3,7 @@
 import asyncio
 import time
 from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass
 
 REQUESTS_PER_MINUTE = 9  # Groq allows 10; keep one spare
@@ -40,12 +41,15 @@ class RateLimiter:
             and (self._output_limit is None or sum(s.output_tokens for s in self._slots) + output <= self._output_limit)
         )
 
-    async def reserve(self, prompt_tokens: int, reply_tokens: int) -> Slot:
+    async def reserve(
+        self, prompt_tokens: int, reply_tokens: int, on_wait: Callable[[], None] = lambda: None
+    ) -> Slot:
+        """Calls on_wait once if there isn't room straight away."""
         tokens = prompt_tokens + reply_tokens
         if tokens > TOKENS_PER_MINUTE or reply_tokens > (self._output_limit or reply_tokens):
             raise ValueError(f"One request needs {tokens} tokens, which is more than the free limit for a minute.")
         async with self._lock:
-            started = self._clock()
+            started, told = self._clock(), False
             while True:
                 now = self._clock()
                 while self._slots and now - self._slots[0].at >= 60:
@@ -56,6 +60,9 @@ class RateLimiter:
                     self.total_calls += 1
                     self.total_waited += slot.waited
                     return slot
+                if not told:
+                    on_wait()
+                    told = True
                 # Check again soon, because another call may finish and give tokens back.
                 await self._sleep(min(1.0, max(60 - (now - self._slots[0].at), 0.05)))
 

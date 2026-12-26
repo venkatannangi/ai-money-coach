@@ -31,7 +31,8 @@ class RoleModel(BaseLlm):
         self.log.append((self.role, time.monotonic()))
         await asyncio.sleep(self.pause)
         step = self.steps.pop(0)
-        step = step() if callable(step) else step
+        if callable(step):
+            step = step(llm_request) if step.__name__ == "step" else step()
         if isinstance(step, Exception):
             raise step
         part = types.Part(text=step) if isinstance(step, str) else types.Part(
@@ -89,6 +90,27 @@ def test_a_full_run(team):
     order = [role for role, _ in team.log]
     assert order[0] == order[-1] == "coach" and set(order[1:3]) == {"categoriser", "waste_finder"} and order[3] == "planner"
     assert "isn't being analysed" in team.tools.save_findings([{"candidate_id": "x", "reason": "Too late now."}])["error"]
+
+
+def test_each_specialist_is_given_its_list(team):
+    seen = {}
+
+    def spy(role, make):
+        def step(request):
+            seen[role] = str(request.contents)
+            return make()
+        return step
+
+    for role, name in (("categoriser", "categories"), ("waste_finder", "findings"), ("planner", "plan")):
+        team.steps[role][:] = [spy(role, team.make[name])]
+    assert team.run().succeeded
+    assert "KRNL" in seen["categoriser"] and "price_rise-15" in seen["waste_finder"] and "trim-eating-out" in seen["planner"]
+
+
+def test_an_agents_mistakes_are_noted_for_us(team):
+    team.steps["waste_finder"].insert(0, ("save_findings", {"findings": [{"candidate_id": "guess", "reason": "Worth a look."}]}))
+    outcome = team.run()
+    assert outcome.succeeded and "Unknown candidate_id" in outcome.notes[0]
 
 
 def test_the_two_specialists_work_at_the_same_time(team):

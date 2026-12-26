@@ -5,7 +5,7 @@ description: How to turn findings and spending into a realistic savings plan tha
 
 # Savings plan
 
-1. Call `get_plan_options`. It shows what every option saves, so you don't need to work anything out.
+1. Read the options in your first message. They show what every option saves, so you don't need to work anything out.
 2. Choose 3 to 5 options whose savings add up to `aim_for_total_per_month`.
 3. Call `save_actions` once with all of them. The user can only see saved actions.
 4. If the result has a `next_step`, follow it and save all the actions once more.

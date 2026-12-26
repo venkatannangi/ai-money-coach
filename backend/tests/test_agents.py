@@ -13,7 +13,7 @@ from app.limiter import TOKENS_PER_MINUTE
 from app.merchants import CATEGORIES
 from app.runner import AgentError, run_agent
 from app.settings import MODELS, OUTPUT_TOKENS_PER_MINUTE
-from app.tools import AGENT_TOOLS
+from app.tools import AGENT_TOOLS, WORK_LISTS
 from checks.seed import new_run
 from tests.test_hour2 import ScriptedModel
 
@@ -43,7 +43,7 @@ def test_all_five_skills_are_valid_and_short():
 
 
 def test_skills_only_mention_tools_the_agent_has():
-    every_tool = {t for names in AGENT_TOOLS.values() for t in names}
+    every_tool = {t for names in AGENT_TOOLS.values() for t in names} | set(WORK_LISTS.values())
     for role, name in SKILLS.items():
         text = load_skill_from_dir(SKILLS_FOLDER / name).instructions
         assert {t for t in every_tool if f"`{t}`" in text} <= set(AGENT_TOOLS[role])
@@ -71,12 +71,12 @@ def test_each_agent_has_its_own_model_tools_and_safety(role, tmp_path, monkeypat
 def test_every_request_fits_the_free_limit(scripted, limiters, tmp_path):
     for role, skill in SKILLS.items():
         _, tools = new_run(tmp_path / f"{role}.db", labelled=role != "categoriser", findings=True)
-        scripted(("load_skill", {"skill_name": skill}), (next(n for n in AGENT_TOOLS[role] if n.startswith(("list", "get"))), {}), "Done.")
+        message = agents.first_message("Go", getattr(tools, WORK_LISTS[role])()) if role in WORK_LISTS else "Go"
+        scripted(("load_skill", {"skill_name": skill}), "Done.")
         limiters.clear()
-        asyncio.run(run_agent(build_agent(role, tools), "Start"))
+        asyncio.run(run_agent(build_agent(role, tools), message))
         reserved = limiters["fake"].reserved
-        print(role, reserved)
-        assert len(reserved) == 3 and max(reserved) < TOKENS_PER_MINUTE * 0.6
+        assert len(reserved) == 2 and max(reserved) < TOKENS_PER_MINUTE * 0.6
 
 
 def test_reply_sizes_fit_each_models_limit():

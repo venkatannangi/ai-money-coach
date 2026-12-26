@@ -5,7 +5,7 @@ description: How to tidy UK merchant names from bank statements and choose a spe
 
 # UK transaction categories
 
-1. Call `list_unknown_merchants`.
+1. Read the merchants in your first message.
 2. Choose a tidy name, category and confidence for every merchant.
 3. Save them all in one `save_categories` call. If any are rejected, fix only those and save once more.
 

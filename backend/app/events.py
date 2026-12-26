@@ -1,0 +1,44 @@
+"""Turns agent steps into the short messages shown in the activity panel."""
+
+from app.runner import Activity
+
+NAMES = {
+    "coach": "Coach", "categoriser": "Categoriser", "waste_finder": "Waste Finder", "planner": "Planner", "helper": "Helper",
+}
+
+
+def _count(number: int, thing: str) -> str:
+    return f"{number} {thing}{'' if number == 1 else 's'}"
+
+
+def _tool_message(tool: str, data: dict) -> str | None:
+    if "error" in data or (data.get("saved") == 0 and data.get("rejected")):
+        return "is fixing a mistake"
+    match tool:
+        case "list_unknown_merchants":
+            return f"has {_count(len(data['merchants']) + data['not_shown'], 'merchant')} to identify"
+        case "save_categories":
+            return f"categorised {_count(data['saved'], 'merchant')}"
+        case "list_waste_candidates":
+            return f"has {_count(len(data['candidates']) + data['not_shown'], 'possible issue')} to check"
+        case "save_findings":
+            return f"reported {_count(data['saved'], 'finding')}"
+        case "get_plan_options":
+            return "is comparing ways to save"
+        case "save_actions":
+            return "is improving the plan" if data.get("next_step") else f"proposed {_count(data['saved'], 'action')}"
+    return None
+
+
+def describe(activity: Activity) -> str | None:
+    """A message for the user, or None if the step isn't worth showing."""
+    text = {
+        "started": "started",
+        "finished": "finished",
+        "waiting": "is waiting for the free AI service, which can take up to a minute",
+        "retrying": "had a problem and is trying again",
+        "skill_loaded": f"loaded the {activity.detail} skill",
+    }.get(activity.kind)
+    if activity.kind == "tool_finished":
+        text = _tool_message(activity.detail, activity.data)
+    return f"{NAMES[activity.agent]} {text}" if text else None

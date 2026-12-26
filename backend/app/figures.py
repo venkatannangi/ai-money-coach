@@ -14,3 +14,27 @@ def amounts_in(text: str) -> set[int]:
 
 def unsupported_amounts(answer: str, tool_results: list[dict]) -> set[int]:
     return amounts_in(answer) - amounts_in(json.dumps(tool_results, ensure_ascii=False))
+
+
+def figures_used(answer: str, tool_results: list[dict]) -> list[dict]:
+    """The tool figures that appear in an answer, to show beside it."""
+    wanted, found = amounts_in(answer), {}
+
+    def look(label: str, value) -> None:
+        if isinstance(value, dict):
+            name = value.get("action") or value.get("title")
+            for key, inner in value.items():
+                look(f"{name}: {key}" if name else key, inner)
+        elif isinstance(value, list):
+            for inner in value:
+                look(label, inner)
+        elif isinstance(value, str):
+            for pence in amounts_in(value) & wanted:
+                found.setdefault(pence, {"label": label.replace("_", " ").capitalize(), "pence": pence})
+
+    look("", tool_results)
+    return list(found.values())
+
+
+def all_figures(tool_results: list[dict]) -> list[dict]:
+    return figures_used(json.dumps(tool_results, ensure_ascii=False), tool_results)[:6]

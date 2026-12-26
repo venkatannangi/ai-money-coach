@@ -12,7 +12,7 @@ class RecordingLimiter:
     def __init__(self):
         self.reserved, self.settled = [], []
 
-    async def reserve(self, prompt_tokens, reply_tokens):
+    async def reserve(self, prompt_tokens, reply_tokens, on_wait=None):
         self.reserved.append(prompt_tokens + reply_tokens)
         return Slot(0, prompt_tokens + reply_tokens, reply_tokens)
 

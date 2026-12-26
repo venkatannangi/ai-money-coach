@@ -36,14 +36,20 @@ def _is_person(text: str) -> bool:
     return False
 
 
+def remove_numbers(text: str) -> str:
+    """Remove account details from free text, such as a question typed by the user."""
+    for pattern in _PATTERNS:
+        text = pattern.sub(REMOVED, text)
+    return text
+
+
 def redact(description: str, amount_pence: int) -> str:
     text = unicodedata.normalize("NFKC", description[:MAX_INPUT])
     if len(description) > MAX_INPUT:
         text = re.sub(r"[\d \-./]+$", "", text)  # don't leave part of a number that was cut in half
     text = "".join(" " if unicodedata.category(c).startswith("C") else c for c in text)
     text = " ".join(text.split())
-    for pattern in _PATTERNS:
-        text = pattern.sub(REMOVED, text)
+    text = remove_numbers(text)
     if _is_person(text):
         return "Transfer from a person" if amount_pence > 0 else "Transfer to a person"
     return text[:MAX_LENGTH].strip() or "No description"

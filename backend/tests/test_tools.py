@@ -9,7 +9,7 @@ import pytest
 from app import db
 from app.importer import import_csv
 from app.settings import PROJECT_ROOT
-from app.tools import AGENT_TOOLS, RunTools, ToolProblem, check_reason, pounds
+from app.tools import AGENT_TOOLS, WORK_LISTS, RunTools, ToolProblem, check_reason, pounds
 
 SAMPLE = PROJECT_ROOT / "sample-data"
 KEY = json.loads((SAMPLE / "expected.json").read_text())
@@ -117,7 +117,7 @@ def test_tools_work_when_called_by_adk(run):
         tool = next(t for role in AGENT_TOOLS for t in run.tools.for_agent(role) if t.name == name)
         return await tool.run_async(args=args, tool_context=None)
 
-    assert len(asyncio.run(call("list_unknown_merchants", {}))["merchants"]) == 12
+    assert asyncio.run(call("get_run_overview", {}))["money_out"] == "£6,745.36"
     candidate = run.tools.list_waste_candidates()["candidates"][0]["candidate_id"]
     good = {"findings": [{"candidate_id": candidate, "reason": "The price went up."}]}
     assert asyncio.run(call("save_findings", good)) == {"saved": 1, "rejected": []}
@@ -127,7 +127,7 @@ def test_tools_work_when_called_by_adk(run):
 
 def test_results_are_short(ready):
     ready.tools.save_actions(ready.plan())
-    calls = [t for names in AGENT_TOOLS.values() for t in names if t.startswith(("list_", "get_")) and t != "get_transactions"]
+    calls = [*WORK_LISTS.values()] + [t for names in AGENT_TOOLS.values() for t in names if t.startswith(("list_", "get_"))]
     for name in calls:
         assert len(json.dumps(getattr(ready.tools, name)(), ensure_ascii=False)) < 3000, name
 
@@ -140,7 +140,6 @@ def test_another_runs_data_is_out_of_reach(ready):
     other.label_everything(), other.find_everything()
     theirs = other.tools.list_waste_candidates()["candidates"][0]["candidate_id"]
     assert ready.tools.save_findings([{"candidate_id": theirs, "reason": "Take this one."}])["saved"] == 0
-    assert "aren't in this statement" in ready.tools.get_transactions([other.rows("transactions")[0]["id"]])["error"]
     assert "unknown option" in ready.tools.save_actions(other.plan())["error"]
     merchant = f"m{other.rows('transactions')[11]['id']}"
     assert ready.tools.save_categories([{"merchant_id": merchant, "clean_name": "X", "category": "Other", "confidence": "low"}])["saved"] == 0

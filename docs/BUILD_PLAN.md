@@ -218,6 +218,25 @@ All three plans reach the goal. About 59 seconds of each run is spent waiting fo
 
 **Done when:** a full run can be started and followed through the API alone.
 
+**Result (26 December 2026): done.** Five live tests ran through the real server:
+
+| Run | Result |
+|---|---|
+| 1 | Failed at the 180-second limit: the Waste Finder guessed IDs before reading its list |
+| 2 | Worked in 67 s, after Python began giving each agent its list |
+| 3 and 4 | Worked in 68 s each, after an unneeded payment lookup was removed |
+| 5 | Stopped with a clear message: testing had used the day's 100 free `gpt-oss-120b` calls |
+
+Dropping the connection for five seconds lost and repeated nothing in every run.
+
+Run 5 also showed the Helper giving a total that was too low, because some payments had no category yet. Python now adds a warning to such answers.
+
+**Carry forward**
+
+- The Planner's first plan usually misses the target, so it tries again after a wait of almost a minute. Fixing this could cut a run to roughly 15 seconds.
+- Every successful run proposed cancelling both streaming services. The skill asks for one, so Python should enforce it.
+- Each full run uses about 5 of the 100 daily `gpt-oss-120b` calls. Don't test full runs on demo day.
+
 ### Hour 10: Start screen and dashboard
 
 - Create the React app and connect it to the backend.
@@ -226,6 +245,20 @@ All three plans reach the goal. About 59 seconds of each run is spent waiting fo
 - Show income, spending, recurring total, a category chart and the transaction list, with "Needs review" clearly marked.
 
 **Done when:** a user can start a run from the browser, a bad file shows a helpful error, and every total matches the answer key.
+
+**Result (26 December 2026): done.** Checked in a browser with the AI step replaced by a stand-in, so no free calls were used:
+
+- The sample button and a CSV upload both open the dashboard, and the goal form starts the analysis.
+- Income (£7,275.00), spending (£6,745.36), regular payments (£1,262.95), all three months and all 129 transactions match the answer key.
+- Before the analysis, 34 payments are marked "Needs review". Once every payment has its answer-key category, every category total matches too.
+- Five kinds of bad file, a stopped backend, a deleted run and a failed analysis each show a clear message.
+
+**Carry forward**
+
+- Starting a real AI analysis from the browser hasn't been tried yet.
+- The dashboard checks for news every two seconds. Hour 11 replaces that with live events.
+
+To run the app, start the backend from `backend/` with `../.venv/bin/python -m uvicorn app.api:app --port 8000`, and the web page from `frontend/` with `npm install` (first time only) and `npm run dev`. Then open http://localhost:5173.
 
 ### Hour 11: Agent activity panel
 

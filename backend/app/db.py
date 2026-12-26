@@ -20,6 +20,8 @@ CREATE TABLE IF NOT EXISTS runs (
     goal_pence INTEGER CHECK (goal_pence > 0),
     goal_date TEXT,
     is_sample INTEGER NOT NULL CHECK (is_sample IN (0, 1)),
+    summary TEXT NOT NULL DEFAULT '',
+    problem TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL
 ) STRICT;
 CREATE TABLE IF NOT EXISTS transactions (
@@ -127,7 +129,7 @@ def start_analysis(conn: sqlite3.Connection, run_id: str, goal_name: str, goal_p
     """Save the goal and let the agents write to this run."""
     with conn:
         changed = conn.execute(
-            "UPDATE runs SET status = 'analysing', goal_name = ?, goal_pence = ?, goal_date = ?"
+            "UPDATE runs SET status = 'analysing', summary = '', problem = '', goal_name = ?, goal_pence = ?, goal_date = ?"
             " WHERE id = ? AND status IN ('imported', 'failed')",
             (goal_name, goal_pence, goal_date.isoformat(), run_id),
         ).rowcount
@@ -135,13 +137,39 @@ def start_analysis(conn: sqlite3.Connection, run_id: str, goal_name: str, goal_p
         raise ValueError("This run doesn't exist or has already been analysed.")
 
 
-def finish_analysis(conn: sqlite3.Connection, run_id: str, succeeded: bool) -> None:
+def finish_analysis(
+    conn: sqlite3.Connection, run_id: str, succeeded: bool, summary: str = "", problem: str = ""
+) -> None:
     """After this, agents can no longer write to the run."""
     with conn:
         conn.execute(
-            "UPDATE runs SET status = ? WHERE id = ? AND status = 'analysing'",
-            ("ready" if succeeded else "failed", run_id),
+            "UPDATE runs SET status = ?, summary = ?, problem = ? WHERE id = ? AND status = 'analysing'",
+            ("ready" if succeeded else "failed", summary, problem, run_id),
         )
+
+
+def fail_interrupted_runs(conn: sqlite3.Connection) -> None:
+    """At start-up nothing can still be running, so free any run a crash left behind."""
+    with conn:
+        conn.execute(
+            "UPDATE runs SET status = 'failed', problem = 'The app was closed during the analysis. Please try again.'"
+            " WHERE status = 'analysing'"
+        )
+
+
+def save_event(conn: sqlite3.Connection, run_id: str, agent: str, kind: str, message: str) -> None:
+    with conn:
+        conn.execute(
+            "INSERT INTO run_events (run_id, sequence, agent, kind, message, created_at)"
+            " SELECT ?, COALESCE(MAX(sequence), 0) + 1, ?, ?, ?, ? FROM run_events WHERE run_id = ?",
+            (run_id, agent, kind, message, datetime.now(timezone.utc).isoformat(), run_id),
+        )
+
+
+def events_after(conn: sqlite3.Connection, run_id: str, sequence: int) -> list[sqlite3.Row]:
+    return conn.execute(
+        "SELECT * FROM run_events WHERE run_id = ? AND sequence > ? ORDER BY sequence", (run_id, sequence)
+    ).fetchall()
 
 
 def get_transactions(conn: sqlite3.Connection, run_id: str) -> list[sqlite3.Row]:

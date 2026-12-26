@@ -59,7 +59,7 @@ SSE (server-sent events) is a simple way for a server to push live updates to a 
 | Layer | Choice | Why |
 |---|---|---|
 | Frontend | React, TypeScript, Vite | Matches your stack; quick to set up |
-| Charts | Recharts | Enough for a category chart and goal progress |
+| Charts | Plain HTML and CSS | One bar chart needs no chart library; the table shows every figure as text |
 | Backend | Python 3.11+, FastAPI, Pydantic | Typed APIs and strict checking of agent output |
 | Database | SQLite | One file, nothing to install or host |
 | CSV and maths | Python `csv`, `datetime` and integer pence | Exact and easy to test |
@@ -73,9 +73,9 @@ SSE (server-sent events) is a simple way for a server to push live updates to a 
 | Agent | Model on Groq | Skills | Python tools |
 |---|---|---|---|
 | **Coach** (lead) | `openai/gpt-oss-20b` | None to load | None: Python gives it the categories and plan, without amounts |
-| **Categoriser** | `openai/gpt-oss-120b` | `uk-transaction-categories` | `list_unknown_merchants`, `save_categories` |
-| **Waste Finder** | `qwen/qwen3.8-27b` | `subscription-audit` | `list_waste_candidates`, `get_transactions`, `save_findings` |
-| **Planner** | `openai/gpt-oss-120b` | `savings-plan` | `get_plan_options`, `save_actions` |
+| **Categoriser** | `openai/gpt-oss-120b` | `uk-transaction-categories` | `save_categories` |
+| **Waste Finder** | `qwen/qwen3.8-27b` | `subscription-audit` | `save_findings` |
+| **Planner** | `openai/gpt-oss-120b` | `savings-plan` | `save_actions` |
 | **Helper** (separate) | `qwen/qwen3.8-27b` | `app-helper` | `get_run_overview`, `query_spending`, `get_plan`, `simulate_plan` |
 
 Groq's free limits apply to each model separately, so the work is spread across three. The largest model goes to the Planner, which has the hardest job, and the Categoriser. The hour 2 test found that `gpt-oss-20b` often sends broken tool calls, so it only writes text.
@@ -83,6 +83,7 @@ Groq's free limits apply to each model separately, so the work is spread across 
 **Rules for every agent**
 
 - Python always adds the `money-guidance-safety` skill for the Coach, Planner and Helper, so safety doesn't depend on a model choosing to load it.
+- Python puts each specialist's list (merchants, possible waste or plan options) in its first message. An agent that had to fetch its own list once guessed instead, and the run timed out.
 - An agent stops as soon as its work is saved. If it stops without saving, it is reminded once. A specialist that fails is tried once more, unless a free limit caused it.
 - It gets only the tools listed above. There is no shell, web, file-writing or approval tool.
 - The Coach writes a brief for each specialist based on the user's goal, and the final summary. Python controls the order of the steps, so a run can't loop or skip a check.
@@ -182,6 +183,10 @@ Goal forecast = target amount ÷ approved monthly saving, rounded up to whole mo
 | `POST /api/runs/{id}/messages` | Ask the helper; typed and spoken questions use the same endpoint |
 | `PATCH /api/runs/{id}/transactions/{transaction_id}` | Correct a category (P1) |
 
+Send a CSV as the request body, or use `POST /api/runs?sample=true`. One analysis runs at a time. The server only answers local addresses and refuses requests from other websites. If the app closes during a run, that run is marked failed and can be started again.
+
+Python checks every amount in a Helper answer. If payments still have no category, Python adds a warning to the answer.
+
 **Upload limits:** CSV only, 2 MB and 5,000 rows. Accepted columns are date, description and either one amount column or separate money-in and money-out columns. UK dates are read as day/month/year.
 
 ## 11. Agent activity panel
@@ -225,7 +230,7 @@ Chat and voice are two ways into the same Helper agent, so they give the same an
 
 | Part | Cost |
 |---|---|
-| React, FastAPI, SQLite, Recharts, pytest, ADK | Free |
+| React, FastAPI, SQLite, pytest, ADK | Free |
 | Hosting | Free: it runs on your laptop |
 | Voice | Free: built into the browser |
 | AI models | Free within Groq's free-plan limits |
@@ -245,6 +250,8 @@ A fourth limit was found on 26 December 2026: `qwen3.8-27b` may write only 1,000
 That allows roughly 14 runs a day, limited by `gpt-oss-120b`. Helper questions use the `qwen3.8-27b` allowance too, at about two calls each.
 
 **Speed:** the three runs took 68 to 69 seconds, within the 90-second target. About 59 seconds of that was waiting for a per-minute limit. Groq reserves the maximum reply size before each call and gives back what isn't used, so the limiter does the same.
+
+After hour 9's changes, a run makes about 9 calls, 5 of them to `gpt-oss-120b`. Runs still take about 68 seconds, because the Planner usually needs a second try and then waits.
 
 **Staying free**
 

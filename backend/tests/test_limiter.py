@@ -75,3 +75,14 @@ def test_a_waiting_call_starts_when_another_finishes(make):
         return (await limiter.reserve(2000, 1000)).waited
 
     assert asyncio.run(go(build())) == 5
+
+
+def test_waiting_is_announced_once(make):
+    told = []
+
+    async def go(limiter):
+        await limiter.reserve(5000, 1000, lambda: told.append("too early"))
+        await limiter.reserve(5000, 1000, lambda: told.append("waiting"))
+
+    asyncio.run(go(make[1]()))
+    assert told == ["waiting"]

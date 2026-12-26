@@ -37,10 +37,17 @@ TRIM_CAPS = {"Groceries": 10, "Transport": 15}
 # What each agent can use. The Coach has no tools.
 AGENT_TOOLS = {
     "coach": (),
-    "categoriser": ("list_unknown_merchants", "save_categories"),
-    "waste_finder": ("list_waste_candidates", "get_transactions", "save_findings"),
-    "planner": ("get_plan_options", "save_actions"),
+    "categoriser": ("save_categories",),
+    "waste_finder": ("save_findings",),
+    "planner": ("save_actions",),
     "helper": ("get_run_overview", "query_spending", "get_plan", "simulate_plan"),
+}
+
+
+# Python puts this list in the agent's first message. In a live test an agent
+# that had to ask for its list guessed the IDs instead, and lost two minutes.
+WORK_LISTS = {
+    "categoriser": "list_unknown_merchants", "waste_finder": "list_waste_candidates", "planner": "get_plan_options",
 }
 
 
@@ -406,27 +413,6 @@ class RunTools:
                 }
         return _answer(run)
 
-    def get_transactions(self, transaction_ids: list[int]) -> dict:
-        """Show up to 20 payments in full, using the numbers after # in a candidate."""
-        def run():
-            if not isinstance(transaction_ids, list) or not 1 <= len(transaction_ids) <= 20:
-                raise ToolProblem("Send from 1 to 20 transaction IDs.")
-            with self._reading() as s:
-                rows = {row["id"]: row for row in s.rows}
-                missing = [i for i in transaction_ids if i not in rows]
-                if missing:
-                    raise ToolProblem(f"These IDs aren't in this statement: {str(missing)[:80]}")
-                return {
-                    "transactions": [
-                        {
-                            "id": i, "date": rows[i]["date"], "description": rows[i]["description_redacted"],
-                            "amount": pounds(rows[i]["amount_pence"]), "category": rows[i]["category"] or "Needs review",
-                        }
-                        for i in dict.fromkeys(transaction_ids)
-                    ]
-                }
-        return _answer(run)
-
     def save_findings(self, findings: list[FindingChoice]) -> dict:
         """Save the candidates worth the user's attention, all in one call. Reasons must not contain numbers."""
         def run():
@@ -587,8 +573,15 @@ class RunTools:
                     and merchant.casefold() in e.merchant.casefold()
                     and (not month or f"{e.date:%Y-%m}" == month)
                 ]
+                unsorted = sum(
+                    e.category is None and (not month or f"{e.date:%Y-%m}" == month) for e in s.entries
+                ) if category and category != "Needs review" else 0
+                # The app adds this to the answer itself, so the user always sees it.
+                caution = {
+                    "warning": f"{unsorted} payment{' has' if unsorted == 1 else 's have'} no category yet, so this may be incomplete."
+                } if unsorted else {}
                 if not found:
-                    return {"payments": 0, "note": "No matching payments."}
+                    return {"payments": 0, "note": "No matching payments."} | caution
                 totals = overview(found)
                 largest = sorted(found, key=lambda e: -abs(e.amount_pence))[:5]
                 return {
@@ -596,7 +589,7 @@ class RunTools:
                     "money_out": pounds(totals.money_out_pence),
                     "money_in": pounds(totals.money_in_pence),
                     "largest": [f"{e.date:%d %b} {e.merchant} {pounds(abs(e.amount_pence))}" for e in largest],
-                }
+                } | caution
         return _answer(run)
 
     def get_plan(self) -> dict:

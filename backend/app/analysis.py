@@ -8,10 +8,10 @@ from datetime import date
 from pathlib import Path
 
 from app import db
-from app.agents import SAVE_TOOLS, CallBudget, build_agent
+from app.agents import SAVE_TOOLS, CallBudget, build_agent, first_message
 from app.coach import DEFAULT_BRIEFS, DEFAULT_SUMMARY, CoachText, write_briefs, write_summary
 from app.runner import Activity, AgentError, run_agent
-from app.tools import RunTools
+from app.tools import WORK_LISTS, RunTools
 
 MAX_SECONDS = 180
 MAX_CALLS = 20
@@ -53,19 +53,34 @@ async def analyse(
     budget, outcome, started = CallBudget(max_calls), Outcome(), time.monotonic()
     conn = db.connect(db_path)
 
+    def note_problems(role: str, result) -> None:
+        for r in result.tool_results if result else []:
+            if r.get("error") or r.get("rejected"):
+                outcome.notes.append(f"{role} mistake: {str(r)[:300]}")
+
     async def specialist(role: str, brief: str) -> None:
         for attempt in (1, 2):
+            work = getattr(tools, WORK_LISTS[role])()
+
+            def follow(activity: Activity) -> None:
+                on_activity(activity)
+                if activity.kind == "started":
+                    on_activity(Activity(role, "tool_finished", WORK_LISTS[role], work))
+
             try:
-                await run_agent(
-                    build_agent(role, tools, budget), f"Brief from the Coach: {brief}",
-                    on_activity=on_activity, must_save_with=SAVE_TOOLS[role],
+                result = await run_agent(
+                    build_agent(role, tools, budget, lambda: on_activity(Activity(role, "waiting"))), first_message(brief, work),
+                    on_activity=follow, must_save_with=SAVE_TOOLS[role],
                 )
+                note_problems(role, result)
                 return
             except AgentError as error:
+                note_problems(role, error.result)
                 outcome.notes.append(f"{role} attempt {attempt}: {str(error)[:200]}")
                 # Saves are safe to repeat, but trying again can't fix a limit.
                 if attempt == 2 or "RateLimitError" in str(error) or budget.used >= budget.limit:
                     raise
+                on_activity(Activity(role, "retrying"))
 
     async def coach(job, *fallback):
         """The Coach only writes text, so a failure here shouldn't stop the run."""
@@ -103,6 +118,6 @@ async def analyse(
         return outcome
     finally:
         # Also runs if the caller cancels, so a run is never left half finished.
-        db.finish_analysis(conn, run_id, outcome.succeeded)
+        db.finish_analysis(conn, run_id, outcome.succeeded, outcome.summary, outcome.problem)
         conn.close()
         outcome.seconds, outcome.calls = round(time.monotonic() - started, 1), budget.used
