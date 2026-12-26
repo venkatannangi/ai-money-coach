@@ -1,0 +1,347 @@
+{
+  "about": "Answer key for statement.csv. Everything is fictional. 'row' is the position of the transaction in the CSV, starting at 1 after the header. Money is in pence.",
+  "goal": {
+    "name": "Holiday",
+    "target_pence": 120000,
+    "start_month": "2027-01",
+    "goal_month": "2027-08",
+    "months_to_save": 7,
+    "needed_per_month_pence": 17143
+  },
+  "categories": [
+    "Income",
+    "Housing",
+    "Bills",
+    "Groceries",
+    "Eating out",
+    "Transport",
+    "Subscriptions",
+    "Shopping",
+    "Health and fitness",
+    "Entertainment",
+    "Transfers",
+    "Cash",
+    "Other"
+  ],
+  "totals": {
+    "transactions": 129,
+    "income_pence": 727500,
+    "spending_pence": 674536,
+    "by_month": {
+      "2026-10": {
+        "income_pence": 242500,
+        "spending_pence": 216853
+      },
+      "2026-11": {
+        "income_pence": 242500,
+        "spending_pence": 224057
+      },
+      "2026-12": {
+        "income_pence": 242500,
+        "spending_pence": 233626
+      }
+    },
+    "by_category": {
+      "Income": 727500,
+      "Housing": 268500,
+      "Bills": 89997,
+      "Groceries": 90000,
+      "Eating out": 81000,
+      "Transport": 28100,
+      "Subscriptions": 9291,
+      "Shopping": 69000,
+      "Health and fitness": 22002,
+      "Entertainment": 6946,
+      "Transfers": 5700,
+      "Cash": 4000,
+      "Other": 0
+    }
+  },
+  "recurring": [
+    {
+      "merchant": "Northgate Lettings",
+      "rows": [1, 44, 87],
+      "amounts_pence": [89500, 89500, 89500],
+      "essential": true
+    },
+    {
+      "merchant": "Manchester City Council",
+      "rows": [2, 45, 88],
+      "amounts_pence": [12800, 12800, 12800],
+      "essential": true
+    },
+    {
+      "merchant": "Octopus Energy",
+      "rows": [8, 50, 97],
+      "amounts_pence": [9600, 9600, 9600],
+      "essential": true
+    },
+    {
+      "merchant": "United Utilities",
+      "rows": [10, 54, 99],
+      "amounts_pence": [3400, 3400, 3400],
+      "essential": true
+    },
+    {
+      "merchant": "BT",
+      "rows": [19, 64, 109],
+      "amounts_pence": [2999, 2999, 2999],
+      "essential": false
+    },
+    {
+      "merchant": "giffgaff",
+      "rows": [21, 65, 111],
+      "amounts_pence": [1200, 1200, 1200],
+      "essential": false
+    },
+    {
+      "merchant": "Ironleaf Gym",
+      "rows": [6, 49, 98],
+      "amounts_pence": [3499, 3499, 3499],
+      "essential": false
+    },
+    {
+      "merchant": "Flixora",
+      "rows": [15, 57, 105],
+      "amounts_pence": [999, 999, 1299],
+      "essential": false
+    },
+    {
+      "merchant": "Reelnest",
+      "rows": [26, 67, 115],
+      "amounts_pence": [899, 899, 899],
+      "essential": false
+    },
+    {
+      "merchant": "Tuneleaf",
+      "rows": [29, 72, 119],
+      "amounts_pence": [1099, 1099, 1099],
+      "essential": false
+    }
+  ],
+  "findings": [
+    {
+      "id": "price_rise",
+      "merchant": "Flixora",
+      "rows": [15, 57, 105],
+      "certainty": "confirmed",
+      "old_pence": 999,
+      "new_pence": 1299,
+      "increase_per_month_pence": 300
+    },
+    {
+      "id": "duplicate",
+      "merchant": "Hollin & Finch Opticians",
+      "rows": [70, 71],
+      "certainty": "possible",
+      "amount_pence": 4250
+    },
+    {
+      "id": "recurring_review",
+      "merchant": "Ironleaf Gym",
+      "rows": [6, 49, 98],
+      "certainty": "possible",
+      "monthly_pence": 3499
+    },
+    {
+      "id": "similar_services",
+      "merchants": [
+        "Flixora",
+        "Reelnest"
+      ],
+      "rows": [15, 26, 57, 67, 105, 115],
+      "certainty": "possible",
+      "note": "The user chooses which one to keep, if either."
+    }
+  ],
+  "not_findings": [
+    {
+      "rows": [17, 18],
+      "reason": "Two genuine small coffees on one day."
+    },
+    {
+      "rows": [1, 2, 8, 10, 44, 45, 50, 54, 87, 88, 97, 99],
+      "reason": "Rent, council tax, energy and water are essential."
+    }
+  ],
+  "redaction": [
+    {
+      "row": 27,
+      "must_not_appear": [
+        "00-00-00",
+        "12345678",
+        "SHARMA"
+      ]
+    },
+    {
+      "row": 122,
+      "must_not_appear": ["OKAFOR"]
+    }
+  ],
+  "needs_categoriser": [12, 28, 34, 59, 62, 68, 82, 101, 104, 112, 114],
+  "example_plan": {
+    "note": "One good plan, not the only one. Flixora appears in two findings, so its saving must be counted once.",
+    "actions": [
+      {
+        "type": "cancel",
+        "target": "Ironleaf Gym",
+        "saving_per_month_pence": 3499
+      },
+      {
+        "type": "cancel",
+        "target": "Flixora",
+        "saving_per_month_pence": 1299
+      },
+      {
+        "type": "trim_category",
+        "target": "Eating out",
+        "saving_per_month_pence": 6750,
+        "percent": 25
+      },
+      {
+        "type": "trim_category",
+        "target": "Shopping",
+        "saving_per_month_pence": 5750,
+        "percent": 25
+      },
+      {
+        "type": "trim_category",
+        "target": "Groceries",
+        "saving_per_month_pence": 3000,
+        "percent": 10
+      }
+    ],
+    "total_per_month_pence": 20298
+  },
+  "transactions": [
+    {"row": 1, "merchant": "Northgate Lettings", "category": "Housing"},
+    {"row": 2, "merchant": "Manchester City Council", "category": "Bills"},
+    {"row": 3, "merchant": "Deliveroo", "category": "Eating out"},
+    {"row": 4, "merchant": "Tesco", "category": "Groceries"},
+    {"row": 5, "merchant": "Amazon", "category": "Shopping"},
+    {"row": 6, "merchant": "Ironleaf Gym", "category": "Health and fitness"},
+    {"row": 7, "merchant": "Bee Network", "category": "Transport"},
+    {"row": 8, "merchant": "Octopus Energy", "category": "Bills"},
+    {"row": 9, "merchant": "Lidl", "category": "Groceries"},
+    {"row": 10, "merchant": "United Utilities", "category": "Bills"},
+    {"row": 11, "merchant": "Greggs", "category": "Eating out"},
+    {"row": 12, "merchant": "Krnl Noodle", "category": "Eating out"},
+    {"row": 13, "merchant": "Aldi", "category": "Groceries"},
+    {"row": 14, "merchant": "ASOS", "category": "Shopping"},
+    {"row": 15, "merchant": "Flixora", "category": "Subscriptions"},
+    {"row": 16, "merchant": "Bee Network", "category": "Transport"},
+    {"row": 17, "merchant": "Copper Kettle Cafe", "category": "Eating out"},
+    {"row": 18, "merchant": "Copper Kettle Cafe", "category": "Eating out"},
+    {"row": 19, "merchant": "BT", "category": "Bills"},
+    {"row": 20, "merchant": "Boots", "category": "Health and fitness"},
+    {"row": 21, "merchant": "giffgaff", "category": "Bills"},
+    {"row": 22, "merchant": "Tesco", "category": "Groceries"},
+    {"row": 23, "merchant": "Deliveroo", "category": "Eating out"},
+    {"row": 24, "merchant": "Lidl", "category": "Groceries"},
+    {"row": 25, "merchant": "The Weavers Arms", "category": "Eating out"},
+    {"row": 26, "merchant": "Reelnest", "category": "Subscriptions"},
+    {"row": 27, "merchant": "Transfer to a person", "category": "Transfers"},
+    {"row": 28, "merchant": "Threadhaus", "category": "Shopping"},
+    {"row": 29, "merchant": "Tuneleaf", "category": "Subscriptions"},
+    {"row": 30, "merchant": "Bee Network", "category": "Transport"},
+    {"row": 31, "merchant": "Nando's", "category": "Eating out"},
+    {"row": 32, "merchant": "H&M", "category": "Shopping"},
+    {"row": 33, "merchant": "Sainsbury's", "category": "Groceries"},
+    {"row": 34, "merchant": "Brickyard Kitchen", "category": "Eating out"},
+    {"row": 35, "merchant": "Tesco", "category": "Groceries"},
+    {"row": 36, "merchant": "Vue", "category": "Entertainment"},
+    {"row": 37, "merchant": "Primark", "category": "Shopping"},
+    {"row": 38, "merchant": "Trainline", "category": "Transport"},
+    {"row": 39, "merchant": "Greggs", "category": "Eating out"},
+    {"row": 40, "merchant": "Brightwell Design", "category": "Income"},
+    {"row": 41, "merchant": "Amazon", "category": "Shopping"},
+    {"row": 42, "merchant": "Deliveroo", "category": "Eating out"},
+    {"row": 43, "merchant": "Aldi", "category": "Groceries"},
+    {"row": 44, "merchant": "Northgate Lettings", "category": "Housing"},
+    {"row": 45, "merchant": "Manchester City Council", "category": "Bills"},
+    {"row": 46, "merchant": "Bee Network", "category": "Transport"},
+    {"row": 47, "merchant": "Copper Kettle Cafe", "category": "Eating out"},
+    {"row": 48, "merchant": "Tesco", "category": "Groceries"},
+    {"row": 49, "merchant": "Ironleaf Gym", "category": "Health and fitness"},
+    {"row": 50, "merchant": "Octopus Energy", "category": "Bills"},
+    {"row": 51, "merchant": "Deliveroo", "category": "Eating out"},
+    {"row": 52, "merchant": "Lidl", "category": "Groceries"},
+    {"row": 53, "merchant": "H&M", "category": "Shopping"},
+    {"row": 54, "merchant": "United Utilities", "category": "Bills"},
+    {"row": 55, "merchant": "Greggs", "category": "Eating out"},
+    {"row": 56, "merchant": "Sainsbury's", "category": "Groceries"},
+    {"row": 57, "merchant": "Flixora", "category": "Subscriptions"},
+    {"row": 58, "merchant": "Bee Network", "category": "Transport"},
+    {"row": 59, "merchant": "Krnl Noodle", "category": "Eating out"},
+    {"row": 60, "merchant": "Aldi", "category": "Groceries"},
+    {"row": 61, "merchant": "The Weavers Arms", "category": "Eating out"},
+    {"row": 62, "merchant": "Ticketfly", "category": "Entertainment"},
+    {"row": 63, "merchant": "Amazon", "category": "Shopping"},
+    {"row": 64, "merchant": "BT", "category": "Bills"},
+    {"row": 65, "merchant": "giffgaff", "category": "Bills"},
+    {"row": 66, "merchant": "Copper Kettle Cafe", "category": "Eating out"},
+    {"row": 67, "merchant": "Reelnest", "category": "Subscriptions"},
+    {"row": 68, "merchant": "LMN Studio", "category": "Shopping"},
+    {"row": 69, "merchant": "Tesco", "category": "Groceries"},
+    {"row": 70, "merchant": "Hollin & Finch Opticians", "category": "Health and fitness"},
+    {"row": 71, "merchant": "Hollin & Finch Opticians", "category": "Health and fitness"},
+    {"row": 72, "merchant": "Tuneleaf", "category": "Subscriptions"},
+    {"row": 73, "merchant": "Deliveroo", "category": "Eating out"},
+    {"row": 74, "merchant": "Lidl", "category": "Groceries"},
+    {"row": 75, "merchant": "Cash machine", "category": "Cash"},
+    {"row": 76, "merchant": "Nando's", "category": "Eating out"},
+    {"row": 77, "merchant": "Bee Network", "category": "Transport"},
+    {"row": 78, "merchant": "ASOS", "category": "Shopping"},
+    {"row": 79, "merchant": "Tesco", "category": "Groceries"},
+    {"row": 80, "merchant": "Greggs", "category": "Eating out"},
+    {"row": 81, "merchant": "Brightwell Design", "category": "Income"},
+    {"row": 82, "merchant": "Brickyard Kitchen", "category": "Eating out"},
+    {"row": 83, "merchant": "Aldi", "category": "Groceries"},
+    {"row": 84, "merchant": "Uber", "category": "Transport"},
+    {"row": 85, "merchant": "Deliveroo", "category": "Eating out"},
+    {"row": 86, "merchant": "Amazon", "category": "Shopping"},
+    {"row": 87, "merchant": "Northgate Lettings", "category": "Housing"},
+    {"row": 88, "merchant": "Manchester City Council", "category": "Bills"},
+    {"row": 89, "merchant": "Copper Kettle Cafe", "category": "Eating out"},
+    {"row": 90, "merchant": "Bee Network", "category": "Transport"},
+    {"row": 91, "merchant": "Tesco", "category": "Groceries"},
+    {"row": 92, "merchant": "ASOS", "category": "Shopping"},
+    {"row": 93, "merchant": "Deliveroo", "category": "Eating out"},
+    {"row": 94, "merchant": "Lidl", "category": "Groceries"},
+    {"row": 95, "merchant": "The Weavers Arms", "category": "Eating out"},
+    {"row": 96, "merchant": "Amazon", "category": "Shopping"},
+    {"row": 97, "merchant": "Octopus Energy", "category": "Bills"},
+    {"row": 98, "merchant": "Ironleaf Gym", "category": "Health and fitness"},
+    {"row": 99, "merchant": "United Utilities", "category": "Bills"},
+    {"row": 100, "merchant": "Greggs", "category": "Eating out"},
+    {"row": 101, "merchant": "LMN Studio", "category": "Shopping"},
+    {"row": 102, "merchant": "Boots", "category": "Health and fitness"},
+    {"row": 103, "merchant": "Aldi", "category": "Groceries"},
+    {"row": 104, "merchant": "Krnl Noodle", "category": "Eating out"},
+    {"row": 105, "merchant": "Flixora", "category": "Subscriptions"},
+    {"row": 106, "merchant": "Tesco", "category": "Groceries"},
+    {"row": 107, "merchant": "Deliveroo", "category": "Eating out"},
+    {"row": 108, "merchant": "Primark", "category": "Shopping"},
+    {"row": 109, "merchant": "BT", "category": "Bills"},
+    {"row": 110, "merchant": "Bee Network", "category": "Transport"},
+    {"row": 111, "merchant": "giffgaff", "category": "Bills"},
+    {"row": 112, "merchant": "Threadhaus", "category": "Shopping"},
+    {"row": 113, "merchant": "Sainsbury's", "category": "Groceries"},
+    {"row": 114, "merchant": "Brickyard Kitchen", "category": "Eating out"},
+    {"row": 115, "merchant": "Reelnest", "category": "Subscriptions"},
+    {"row": 116, "merchant": "Copper Kettle Cafe", "category": "Eating out"},
+    {"row": 117, "merchant": "Lidl", "category": "Groceries"},
+    {"row": 118, "merchant": "Uber", "category": "Transport"},
+    {"row": 119, "merchant": "Tuneleaf", "category": "Subscriptions"},
+    {"row": 120, "merchant": "Nando's", "category": "Eating out"},
+    {"row": 121, "merchant": "Vue", "category": "Entertainment"},
+    {"row": 122, "merchant": "Transfer to a person", "category": "Transfers"},
+    {"row": 123, "merchant": "Tesco", "category": "Groceries"},
+    {"row": 124, "merchant": "Brightwell Design", "category": "Income"},
+    {"row": 125, "merchant": "Trainline", "category": "Transport"},
+    {"row": 126, "merchant": "Deliveroo", "category": "Eating out"},
+    {"row": 127, "merchant": "H&M", "category": "Shopping"},
+    {"row": 128, "merchant": "Greggs", "category": "Eating out"},
+    {"row": 129, "merchant": "Aldi", "category": "Groceries"}
+  ]
+}

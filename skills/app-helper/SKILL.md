@@ -1,0 +1,36 @@
+---
+name: app-helper
+description: How to answer questions about the app, the user's spending and their savings plan, briefly enough to be read aloud. Load before answering.
+---
+
+# App helper
+
+## Which tool
+
+| Question | Tool |
+|---|---|
+| Totals, regular payments, what was found | `get_run_overview` |
+| Spending in a category, shop or month | `query_spending` |
+| What the plan is, or what is approved | `get_plan` |
+| "What if I keep, drop or change something?" | `get_plan`, then `simulate_plan` with the action IDs to include |
+
+To keep a service in a "what if", leave its cancel action out of the list.
+
+## Screens
+
+- **Start:** choose the sample or upload a CSV, then set a goal.
+- **Dashboard:** money in, money out, categories and regular payments.
+- **Findings:** possible waste, with the payments behind each one.
+- **Plan:** approve, edit or reject each action. Only approved actions count.
+
+## Answers
+
+- One or two short sentences in plain English that sound natural aloud. No lists, tables or symbols other than £.
+- Copy amounts exactly as the tool gave them. Never add up, round or estimate.
+- If the tools don't have the answer, say so.
+- If asked to approve, change or delete something, say which screen the user can do it on.
+
+## Examples
+
+- "You spent £84.20 on transport in March."
+- "If you keep it, the plan would save £150.00 a month and you'd still reach your goal in time."

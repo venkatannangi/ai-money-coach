@@ -1,0 +1,8 @@
+google-adk>=2.17,<3
+litellm
+fastapi
+uvicorn
+pydantic
+python-dotenv
+certifi
+pytest
