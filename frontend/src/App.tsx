@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, getRun, type Plan, type Run } from "./api";
 import { Dashboard } from "./Dashboard";
+import { Helper } from "./Helper";
 import { Start } from "./Start";
 
 // The run's ID stays in the address, so a refresh doesn't lose the dashboard.
@@ -77,6 +78,7 @@ export function App() {
         {runId && !run && !problem && <p role="status">Loading your dashboard…</p>}
         {runId && run && <Dashboard key={run.id} run={run} onChanged={reload} onPlan={showPlan} />}
       </main>
+      <Helper key={runId} run={run?.id === runId ? run : null} />
       <footer>
         <p>
           <strong>Guidance, not financial advice.</strong> AI Money Coach helps with budgeting and spending. It isn’t

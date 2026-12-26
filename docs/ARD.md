@@ -83,6 +83,9 @@ Groq's free limits apply to each model separately, so the work is spread across 
 **Rules for every agent**
 
 - Python always adds the `money-guidance-safety` skill for the Coach, Planner and Helper, so safety doesn't depend on a model choosing to load it.
+- Python also adds the Helper's own `app-helper` skill, which saves one AI call per question.
+- If the Helper's model has no room left this minute, it uses the Planner's model for that question.
+- Python keeps to one cancellation per group of similar services, and raises the Planner's chosen cuts (within the limits) if a plan falls short.
 - Python puts each specialist's list (merchants, possible waste or plan options) in its first message. An agent that had to fetch its own list once guessed instead, and the run timed out.
 - An agent stops as soon as its work is saved. If it stops without saving, it is reminded once. A specialist that fails is tried once more, unless a free limit caused it.
 - It gets only the tools listed above. There is no shell, web, file-writing or approval tool.
@@ -249,7 +252,7 @@ A fourth limit was found on 26 December 2026: `qwen3.8-27b` may write only 1,000
 | `gpt-oss-120b` | Categoriser, Planner | 6 to 7 | 8,400 to 11,300 |
 | `qwen3.8-27b` | Waste Finder | 3 | 4,000 to 4,800 |
 
-That allows roughly 14 runs a day, limited by `gpt-oss-120b`. Helper questions use the `qwen3.8-27b` allowance too, at about two calls each.
+That allows roughly 14 runs a day, limited by `gpt-oss-120b`. Helper questions use the `qwen3.8-27b` allowance too, at two or three calls each, and sometimes the `gpt-oss-120b` one.
 
 **Speed:** the three runs took 68 to 69 seconds, within the 90-second target. About 59 seconds of that was waiting for a per-minute limit. Groq reserves the maximum reply size before each call and gives back what isn't used, so the limiter does the same.
 

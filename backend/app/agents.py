@@ -17,11 +17,23 @@ SKILLS_FOLDER = settings.PROJECT_ROOT / "skills"
 # Groq reserves this many tokens a minute for every call, so keep them small.
 # The Categoriser and Planner save long lists, so they need more room.
 MAX_REPLY_TOKENS = {"coach": 700, "categoriser": 1600, "waste_finder": 900, "planner": 1200, "helper": 500}
+HELPER_QUESTION_TOKENS = 5500  # a "what if" question used about 5,100 in three calls
 limiters: dict[str, RateLimiter] = {}
 
 
 def limiter_for(model: str) -> RateLimiter:
     return limiters.setdefault(model, RateLimiter(settings.OUTPUT_TOKENS_PER_MINUTE.get(model)))
+
+
+def helper_model() -> str:
+    """The Helper's own model, or the Planner's if this minute's allowance is used up.
+
+    One question can use most of a minute, and Groq counts each model separately.
+    """
+    first, second = settings.MODELS["helper"], settings.MODELS["planner"]
+    if limiter_for(first).fits(HELPER_QUESTION_TOKENS, MAX_REPLY_TOKENS["helper"]):
+        return first
+    return second if limiter_for(second).fits(HELPER_QUESTION_TOKENS, MAX_REPLY_TOKENS["helper"]) else first
 
 
 def model_for(role: str, model: str | None = None) -> LiteLlm:
@@ -132,7 +144,7 @@ INSTRUCTIONS = {
         "The user only sees actions saved with save_actions, never your reply, so always save them. " + DATA_RULE
     ),
     "helper": (
-        "You answer questions inside a UK budgeting app. Load the app-helper skill first, then use your tools "
+        "You answer questions inside a UK budgeting app. Follow the app-helper skill below, and use your tools "
         "before stating any figure. You can only read and explain: you can't change anything. " + DATA_RULE
     ),
 }
@@ -157,20 +169,27 @@ def first_message(brief: str, work: dict) -> str:
 # These agents write to or for the user, so Python always includes the safety
 # skill. It doesn't depend on the model choosing to load it.
 ALWAYS_SAFE = {"coach", "planner", "helper"}
+# The Helper uses the same skill for every question, so Python includes it too.
+# That saves one AI call per question, which matters when a minute only fits a few.
+INCLUDED_SKILLS = {"helper"}
 
 
 def build_agent(
     role: str, tools: RunTools | None = None, budget: CallBudget | None = None,
-    on_wait: Callable[[], None] = lambda: None,
+    on_wait: Callable[[], None] = lambda: None, model: str | None = None,
 ) -> Agent:
     instruction = INSTRUCTIONS[role]
     if role in ALWAYS_SAFE:
         instruction += "\n\n" + load_skill_from_dir(SKILLS_FOLDER / "money-guidance-safety").instructions
-    agent_tools = [skills_for(SKILLS[role]), *tools.for_agent(role)] if role in SKILLS else []
+    agent_tools = tools.for_agent(role) if role in SKILLS else []
+    if role in INCLUDED_SKILLS:
+        instruction += "\n\n" + load_skill_from_dir(SKILLS_FOLDER / SKILLS[role]).instructions
+    elif role in SKILLS:
+        agent_tools = [skills_for(SKILLS[role]), *agent_tools]
     return Agent(
         name=role,
         description=role.replace("_", " ").title(),
-        model=model_for(role),
+        model=model_for(role, model),
         **free_limits(role, budget, on_wait),
         after_tool_callback=stop_after_saving(SAVE_TOOLS[role]) if role in SAVE_TOOLS else None,
         tools=agent_tools,

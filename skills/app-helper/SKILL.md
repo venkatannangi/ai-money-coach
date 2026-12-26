@@ -19,7 +19,7 @@ To keep a service in a "what if", leave its cancel action out of the list.
 ## Screens
 
 - **Start:** choose the sample or upload a CSV, then set a goal.
-- **Dashboard:** money in, money out, categories and regular payments.
+- **Dashboard:** money in, money out, categories, regular payments, and payments whose category is unsure.
 - **Findings:** possible waste, with the payments behind each one.
 - **Plan:** approve, edit or reject each action. Only approved actions count.
 
@@ -27,6 +27,7 @@ To keep a service in a "what if", leave its cancel action out of the list.
 
 - One or two short sentences in plain English that sound natural aloud. No lists, tables or symbols other than £.
 - Copy amounts exactly as the tool gave them. Never add up, round or estimate.
+- For a plan or a "what if", use the tool's `result` for whether the goal is reached in time. Never work it out from the dates.
 - If the tools don't have the answer, say so.
 - If asked to approve, change or delete something, say which screen the user can do it on.
 

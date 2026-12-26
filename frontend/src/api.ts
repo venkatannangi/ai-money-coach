@@ -52,6 +52,11 @@ export type Plan = {
   forecast_problem: string;
 };
 
+export type Figure = { label: string; pence: number };
+export type InputType = "typed" | "voice";
+export type Message = { role: "user" | "helper"; text: string; figures: Figure[]; input_type: InputType };
+export type Screen = "Dashboard" | "Findings" | "Plan";
+
 export type ActionChange = { status?: Action["status"]; new_pence?: number; percent?: number };
 
 export type Run = {
@@ -76,6 +81,7 @@ export type Run = {
   transactions: Transaction[];
   findings: Finding[];
   plan: Plan;
+  messages: Message[];
 };
 
 /** One step an agent took. The message is written by the backend and ready to show. */
@@ -129,6 +135,13 @@ export const changeAction = (runId: string, actionId: number, change: ActionChan
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(change),
+  });
+
+export const askHelper = (runId: string, text: string, screen: Screen, input_type: InputType) =>
+  call<{ text: string; figures: Figure[] }>(`/${runId}/messages`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text, screen, input_type }),
   });
 
 /**

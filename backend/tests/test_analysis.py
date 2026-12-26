@@ -148,6 +148,22 @@ def test_the_time_limit_stops_everything(team):
     assert outcome.seconds < 3
 
 
+def test_a_saved_plan_survives_running_out_of_time(team):
+    # Found in a real run: a good plan was saved, then lost while the Planner waited to improve it.
+    def small_plan():
+        name, args = team.make["plan"]()
+        gym = args["actions"][0]
+        return name, {"actions": [gym] + [gym | {"option_id": f"trim-{c}", "percent": 5} for c in ("groceries", "transport")]}
+
+    def stuck():
+        raise asyncio.TimeoutError
+
+    team.steps["planner"][:] = [small_plan, stuck]
+    outcome = team.run()
+    assert outcome.succeeded and outcome.problem in (None, "")
+    assert team.status() == "ready" and len(team.tools.get_plan()["actions"]) == 3
+
+
 def test_the_call_limit_stops_everything(team):
     outcome = team.run(max_calls=3)
     assert not outcome.succeeded and outcome.calls == 3 and "too many AI calls" in outcome.problem

@@ -191,6 +191,12 @@ class _Snapshot:
         """The actions Python allows for a finding, as ID: stored parameters."""
         if candidate.type == "duplicate":
             return {f"query-{finding['id']}": {"type": "query_charge", "candidate_id": candidate_id(candidate)}}
+        # A service that is part of a "similar services" finding is only offered there. Each finding
+        # supports one action, so this stops the Planner cancelling every similar service.
+        if candidate.type != "similar_services" and any(
+            c.type == "similar_services" and set(candidate.ids) <= set(c.ids) for _, c in self.findings
+        ):
+            return {}
         payments = [r for r in self.recurring.values() if set(r.ids) <= set(candidate.ids)]
         return {
             f"{kind}-{finding['id']}-{r.ids[0]}": {"type": kind, "payment": r.ids[0]}
@@ -237,7 +243,21 @@ class _Snapshot:
             else:
                 raise ToolProblem(f"{choice.option_id[:40]}: unknown option. Use an option_id exactly as listed.")
             chosen.append((kind, finding, parameters, self.build(kind, parameters)))
+        cancelled = [action.recurring for *_, action in chosen if isinstance(action, Cancel)]
+        for similar in self.candidates.values():
+            if similar.type == "similar_services" and sum(set(r.ids) <= set(similar.ids) for r in cancelled) > 1:
+                raise ToolProblem(f"Cancel only one of these similar services: {', '.join(similar.merchants)}.")
         return chosen
+
+    def one_per_finding(self, choices: list) -> list:
+        """Keep the first choice for each finding. Asking the model to choose again can take a minute."""
+        kept, used = [], set()
+        for choice in choices:
+            finding = self.options.get(choice.option_id, (None,))[0]
+            if finding is None or finding not in used:
+                kept.append(choice)
+                used.add(finding)
+        return kept
 
     @property
     def goal_pence_per_month(self) -> int | None:
@@ -259,8 +279,11 @@ class _Snapshot:
             result = self._forecast(monthly_pence)
         except PlanProblem as problem:
             return {"goal": str(problem)}
+        by = f"{date.fromisoformat(self.run['goal_date']):%B %Y}"
         return {
-            "goal": f"{self.run['goal_name']}: {pounds(self.run['goal_pence'])} by {self.run['goal_date'][:7]}",
+            "goal": f"{self.run['goal_name']}: {pounds(self.run['goal_pence'])} by the start of {by}",
+            # Said in words too: given only the dates, the Helper once called a late plan "in time".
+            "result": "Reaches the goal in time." if result.on_track else f"Too late: misses the start of {by}.",
             "needed_per_month": pounds(result.needed_per_month_pence),
             "on_track": result.on_track,
             "reached_by_end_of": result.finish_month or "No forecast yet",
@@ -500,14 +523,36 @@ class RunTools:
         chosen = s.choose(choices)
         return chosen, price_plan([action for *_, action in chosen], s.entries)
 
+    def _reach_goal(self, s: _Snapshot, chosen: list, plan) -> tuple[list, object]:
+        """If the plan falls short, raise the trims the Planner chose, in steps of 5, up to their limits.
+
+        This is arithmetic, so Python does it. Asking the model again can take a minute.
+        """
+        needed = s.goal_pence_per_month
+        if not needed or plan.total_monthly_pence >= needed:
+            return chosen, plan
+        while plan.total_monthly_pence < needed * 11 // 10:  # leaves room to reject a small action
+            room = [
+                (parameters["percent"], i) for i, (kind, _, parameters, _) in enumerate(chosen)
+                if kind == "trim_category" and parameters["percent"] < TRIM_CAPS.get(parameters["category"], MAX_TRIM)
+            ]
+            if not room:
+                break
+            _, i = min(room)  # the gentlest cut goes up first, so the effort is shared
+            kind, finding, parameters, _ = chosen[i]
+            top = TRIM_CAPS.get(parameters["category"], MAX_TRIM)
+            parameters = parameters | {"percent": min(parameters["percent"] + 5, top)}
+            chosen[i] = kind, finding, parameters, s.build(kind, parameters)
+            plan = price_plan([action for *_, action in chosen], s.entries)
+        return chosen, plan
+
     def save_actions(self, actions: list[ActionProposal]) -> dict:
         """Propose 3 to 5 actions in one call. This replaces your earlier proposal. Only the user can approve."""
         def run():
             good, bad = _parse(ActionProposal, actions, "option_id")
-            reasons = []
             for choice in good:
                 try:
-                    reasons.append(check_reason(choice.reason))
+                    check_reason(choice.reason)
                 except ToolProblem as problem:
                     bad.append({"id": choice.option_id[:40], "problem": str(problem)})
             if bad:  # the plan is priced as a whole, so save all of it or none
@@ -515,12 +560,15 @@ class RunTools:
             with self._writing() as s:
                 if any(row["status"] != "proposed" for row in s.saved_actions):
                     raise ToolProblem("The user has started reviewing the plan, so it can't be replaced.")
+                good = s.one_per_finding(good)
+                reasons = [check_reason(choice.reason) for choice in good]
                 possible = len(s.findings) + len(s.trim_options)
                 if len(good) < min(MIN_ACTIONS, possible):
                     raise ToolProblem(f"Propose at least {MIN_ACTIONS} actions.")
                 chosen, plan = self._priced(s, good)
                 if s.findings and all(finding is None for _, finding, *_ in chosen):
                     raise ToolProblem("Include at least one option from the findings.")
+                chosen, plan = self._reach_goal(s, chosen, plan)
                 s.conn.execute("DELETE FROM actions WHERE run_id = ?", (self._run_id,))
                 s.conn.executemany(
                     "INSERT INTO actions (run_id, finding_id, type, parameters, reason, effort, monthly_saving_pence,"
@@ -532,7 +580,11 @@ class RunTools:
                     ],
                 )
                 goal = s.goal_result(plan.total_monthly_pence)
-                advice = {} if goal.get("on_track") else {"next_step": f"Short by {goal.get('short_by_per_month', 'some')} a month. Raise the trims, then save all the actions once more."}
+                used = {parameters.get("category") for _, _, parameters, _ in chosen}
+                more = [option for option, category in s.trim_options.items() if category not in used]
+                advice = {}
+                if not goal.get("on_track") and more and len(chosen) < MAX_ACTIONS:
+                    advice = {"next_step": f"Short by {goal.get('short_by_per_month', 'some')} a month. Add one of these and save all the actions once more: {', '.join(more)}."}
                 return {"saved": len(chosen), "total_per_month": pounds(plan.total_monthly_pence)} | goal | advice
         return _answer(run)
 
@@ -555,7 +607,7 @@ class RunTools:
                         r.merchant: pounds(r.monthly_pence) for r in s.recurring.values() if r.active
                     },
                     "findings": [row["title"] for row, _ in s.findings],
-                    "payments_to_check": sum(r["category"] is None or r["confidence"] == "low" for r in s.rows),
+                    "payments_with_unsure_category": sum(r["category"] is None or r["confidence"] == "low" for r in s.rows),
                 }
         return _answer(run)
 

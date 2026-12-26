@@ -5,7 +5,7 @@ import json
 from datetime import datetime, timezone
 
 from app import db
-from app.agents import build_agent
+from app.agents import build_agent, helper_model
 from app.figures import all_figures, figures_used, unsupported_amounts
 from app.redaction import remove_numbers
 from app.runner import AgentError, run_agent
@@ -30,10 +30,10 @@ async def ask_helper(tools: RunTools, question: str, screen: str, input_type: st
         prompt = (f"Earlier messages:\n{history}\n" if history else "") + f"Screen: {screen}\nQuestion: {question}"
         try:
             async with asyncio.timeout(MAX_SECONDS):
-                result = await run_agent(build_agent("helper", tools), prompt, max_calls=6)
+                result = await run_agent(build_agent("helper", tools, model=helper_model()), prompt, max_calls=6)
                 if unsupported_amounts(result.reply, result.tool_results):
                     result = await run_agent(
-                        build_agent("helper", tools),
+                        build_agent("helper", tools, model=helper_model()),
                         prompt + "\n\nYour last answer had an amount that no tool gave you. Use the tools, and copy amounts exactly.",
                         max_calls=6,
                     )

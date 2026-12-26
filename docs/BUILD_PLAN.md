@@ -309,8 +309,7 @@ Testing also found and fixed four problems:
 
 **Carry forward**
 
-- The new screens haven't been used with a real AI plan yet.
-- The Planner still tends to cancel both streaming services, which leaves little room to reject anything.
+- Both open points were settled in hour 13: the screens were used with real AI plans, and only one similar service can now be cancelled.
 
 ### Hour 13: Chat and voice helper
 
@@ -319,6 +318,27 @@ Testing also found and fixed four problems:
 - Show the speech service notice before first use, and hide the microphone where it isn't supported.
 
 **Done when:** "What if I keep Netflix?" gets a correct answer by typing and by voice, and the plan doesn't change.
+
+**Result (26 December 2026): done.** Real AI answers were checked against the plan and the transactions. Speech recognition was simulated in the automated browser test. The user then asked one spoken question with a real microphone in Chrome, and reported that it worked.
+
+- The helper opens on every screen. Before a statement is open it explains the steps without using AI.
+- Typed answers stay silent. Spoken questions are shown first, can be corrected, and are answered aloud with a **Stop** button.
+- It refused to approve the plan, and said where to do it.
+
+**Problems found with real AI, and fixed**
+
+| Problem | Fix |
+|---|---|
+| The Planner cancelled both streaming services | Python offers a service in only one finding, and keeps only the first choice if both are picked |
+| A run failed at the 3-minute limit although a plan was already saved | A saved plan now counts as success |
+| Raising the cuts to meet the goal needed another AI call, often a minute's wait | Python raises them, within the same limits |
+| A second helper question took about a minute | The Helper's skill is included from the start, and it can borrow the Planner's model when its own is full |
+| A late plan was called "in time" | The tool now says "in time" or "too late" in words |
+
+**Carry forward**
+
+- Two quick helper questions fit in a minute. A third may wait, and the panel says so. In the first minute after an analysis, even the second may wait.
+- Borrowed questions use the Planner's daily allowance, about two or three calls each.
 
 ### Hour 14: Failures, deletion and replay
 

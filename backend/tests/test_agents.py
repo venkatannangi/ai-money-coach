@@ -6,10 +6,10 @@ import json
 import pytest
 
 from app import agents, coach
-from app.agents import MAX_REPLY_TOKENS, SKILLS, SKILLS_FOLDER, build_agent
+from app.agents import INCLUDED_SKILLS, MAX_REPLY_TOKENS, SKILLS, SKILLS_FOLDER, build_agent
 from app.coach import DEFAULT_BRIEFS, DEFAULT_SUMMARY, parse_briefs, write_briefs, write_summary
 from app.figures import amounts_in, unsupported_amounts
-from app.limiter import TOKENS_PER_MINUTE
+from app.limiter import TOKENS_PER_MINUTE, RateLimiter
 from app.merchants import CATEGORIES
 from app.runner import AgentError, run_agent
 from app.settings import MODELS, OUTPUT_TOKENS_PER_MINUTE
@@ -63,7 +63,9 @@ def test_each_agent_has_its_own_model_tools_and_safety(role, tmp_path, monkeypat
     _, tools = new_run(tmp_path / "t.db")
     agent = build_agent(role, tools)
     found = [t.name for item in agent.tools for t in (asyncio.run(item.get_tools(None)) if hasattr(item, "get_tools") else [item])]
-    assert found == (["load_skill"] if role in SKILLS else []) + list(AGENT_TOOLS[role])
+    opens_a_skill = role in SKILLS and role not in INCLUDED_SKILLS
+    assert found == (["load_skill"] if opens_a_skill else []) + list(AGENT_TOOLS[role])
+    assert ("# App helper" in agent.instruction(None)) == (role == "helper")
     assert agent.model.model == MODELS[role]
     assert ("StepChange" in agent.instruction(None)) == (role in ("coach", "planner", "helper"))
 
@@ -83,6 +85,21 @@ def test_reply_sizes_fit_each_models_limit():
     assert set(MAX_REPLY_TOKENS) == set(MODELS)
     for role, model in MODELS.items():
         assert MAX_REPLY_TOKENS[role] <= OUTPUT_TOKENS_PER_MINUTE.get(model, TOKENS_PER_MINUTE)
+
+
+def test_the_helper_borrows_a_model_with_room(monkeypatch):
+    real = {m: RateLimiter(OUTPUT_TOKENS_PER_MINUTE.get(m)) for m in MODELS.values()}
+    monkeypatch.setattr(agents, "limiter_for", real.get)
+    own, spare = MODELS["helper"], MODELS["planner"]
+
+    def use_up(model):
+        asyncio.run(agents.limiter_for(model).reserve(5000, 200))
+
+    assert agents.helper_model() == own
+    use_up(own)
+    assert agents.helper_model() == spare
+    use_up(spare)
+    assert agents.helper_model() == own  # both are full, so wait for its own
 
 
 def test_real_usage_is_settled_after_each_call(scripted, limiters):

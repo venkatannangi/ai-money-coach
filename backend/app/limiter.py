@@ -41,6 +41,15 @@ class RateLimiter:
             and (self._output_limit is None or sum(s.output_tokens for s in self._slots) + output <= self._output_limit)
         )
 
+    def _forget_old(self) -> None:
+        while self._slots and self._clock() - self._slots[0].at >= 60:
+            self._slots.popleft()
+
+    def fits(self, tokens: int, output: int) -> bool:
+        """Whether there's room for this much right now. Doesn't reserve anything."""
+        self._forget_old()
+        return self._has_room(tokens, output)
+
     async def reserve(
         self, prompt_tokens: int, reply_tokens: int, on_wait: Callable[[], None] = lambda: None
     ) -> Slot:
@@ -52,8 +61,7 @@ class RateLimiter:
             started, told = self._clock(), False
             while True:
                 now = self._clock()
-                while self._slots and now - self._slots[0].at >= 60:
-                    self._slots.popleft()
+                self._forget_old()
                 if self._has_room(tokens, reply_tokens):
                     slot = Slot(now, tokens, reply_tokens, now - started)
                     self._slots.append(slot)

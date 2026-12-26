@@ -53,30 +53,32 @@ async def analyse(
     budget, outcome, started = CallBudget(max_calls), Outcome(), time.monotonic()
     conn = db.connect(db_path)
 
-    def note_problems(role: str, result) -> None:
-        for r in result.tool_results if result else []:
-            if r.get("error") or r.get("rejected"):
-                outcome.notes.append(f"{role} mistake: {str(r)[:300]}")
+    plan_saved = False
 
     async def specialist(role: str, brief: str) -> None:
         for attempt in (1, 2):
             work = getattr(tools, WORK_LISTS[role])()
 
             def follow(activity: Activity) -> None:
+                nonlocal plan_saved
                 on_activity(activity)
+                if activity.data.get("error") or activity.data.get("rejected"):
+                    outcome.notes.append(f"{role} mistake: {str(activity.data)[:300]}")
+                if activity.detail == "save_actions" and activity.data.get("saved"):
+                    plan_saved = True
                 if activity.kind == "started":
                     on_activity(Activity(role, "tool_finished", WORK_LISTS[role], work))
 
             try:
-                result = await run_agent(
+                await run_agent(
                     build_agent(role, tools, budget, lambda: on_activity(Activity(role, "waiting"))), first_message(brief, work),
                     on_activity=follow, must_save_with=SAVE_TOOLS[role],
                 )
-                note_problems(role, result)
                 return
             except AgentError as error:
-                note_problems(role, error.result)
                 outcome.notes.append(f"{role} attempt {attempt}: {str(error)[:200]}")
+                if role == "planner" and plan_saved:
+                    return  # it failed while improving a plan that already works
                 # Saves are safe to repeat, but trying again can't fix a limit.
                 if attempt == 2 or "RateLimitError" in str(error) or budget.used >= budget.limit:
                     raise
@@ -113,7 +115,10 @@ async def analyse(
             outcome.notes += [f"standard text used: {r}" for r, t in {**briefs, "summary": summary}.items() if not t.from_ai]
         except Exception as error:
             cause = _first_error(error)
-            outcome.problem = _explain(cause)
+            if plan_saved:  # everything the user needs is there, so don't throw it away
+                outcome.succeeded, outcome.summary = True, DEFAULT_SUMMARY
+            else:
+                outcome.problem = _explain(cause)
             outcome.notes.append(f"stopped: {type(cause).__name__}: {str(cause)[:300]}")
         except asyncio.CancelledError:
             outcome.problem = db.INTERRUPTED

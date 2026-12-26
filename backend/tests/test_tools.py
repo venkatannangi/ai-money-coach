@@ -9,7 +9,7 @@ import pytest
 from app import db
 from app.importer import import_csv
 from app.settings import PROJECT_ROOT
-from app.tools import AGENT_TOOLS, WORK_LISTS, RunTools, ToolProblem, check_reason, pounds
+from app.tools import ActionProposal, AGENT_TOOLS, WORK_LISTS, RunTools, ToolProblem, check_reason, pounds
 
 SAMPLE = PROJECT_ROOT / "sample-data"
 KEY = json.loads((SAMPLE / "expected.json").read_text())
@@ -184,7 +184,7 @@ def test_good_items_are_saved_and_bad_ones_explained(run):
     bad[0]["clean_name"] = "D"
     result = run.tools.save_categories([good, *bad])
     assert result["saved"] == 1 and len(result["rejected"]) == 8 and result["still_unknown"] == 11
-    assert run.tools.get_run_overview()["payments_to_check"] == 34
+    assert run.tools.get_run_overview()["payments_with_unsure_category"] == 34
 
 
 def test_agents_cannot_change_rules_or_the_users_choice(run):
@@ -204,12 +204,9 @@ def test_lists_must_be_sensible(run, bad):
 
 def test_an_invalid_plan_saves_nothing(ready):
     plan = ready.plan()
-    price_rise = ready.option("Cancel Flixora", "went up")
     rejected = {
         "at least 3": plan[:2],
         "at most 5": plan + [plan[0] | {"option_id": "trim-transport", "percent": 5}],
-        "same payment": plan[1:4] + [plan[0] | {"option_id": price_rise}],
-        "only one action": plan[1:4] + [plan[0] | {"option_id": ready.option("Cancel Reelnest", "Similar")}],
         "from 5 to 10": plan[:4] + [plan[4] | {"percent": 50}],
         "percent must be 0": [plan[0] | {"percent": 10}, *plan[1:]],
         "from the findings": [plan[0] | {"option_id": f"trim-{c}", "percent": 10} for c in ("groceries", "shopping", "eating-out")],
@@ -221,6 +218,27 @@ def test_an_invalid_plan_saves_nothing(ready):
         result = ready.tools.save_actions([plan[0] | change, *plan[1:]])
         assert "Nothing was saved" in result["error"] and len(result["rejected"]) == 1
     assert ready.rows("actions") == []
+
+
+def test_only_one_similar_service_can_be_cancelled(ready):
+    findings = {f["title"]: [o["action"] for o in f["options"]] for f in ready.tools.list_findings()["findings"]}
+    offered = [title for title, actions in findings.items() if "Cancel Flixora" in actions]
+    assert offered == ["Similar services: Flixora and Reelnest"]  # not under its price rise as well
+
+    # If the Planner picks both, its first choice is kept.
+    plan = ready.plan()
+    both = [*plan[:2], plan[1] | {"option_id": ready.option("Cancel Reelnest", "Similar")}, *plan[2:4]]
+    assert ready.tools.save_actions(both)["saved"] == 4
+    assert [a["action"] for a in ready.tools.get_plan()["actions"]][:2] == ["Cancel Ironleaf Gym", "Cancel Flixora"]
+
+    # Even if each service had its own finding, Python refuses the pair.
+    with ready.tools._reading() as s:
+        flixora, reelnest = (next(r.ids[0] for r in s.recurring.values() if r.merchant == m) for m in ("Flixora", "Reelnest"))
+        s.__dict__["options"] = {"a": (1, {"type": "cancel", "payment": flixora}), "b": (2, {"type": "cancel", "payment": reelnest})}
+        choice = lambda option: ActionProposal(option_id=option, percent=0, reason="Worth a look.", effort="easy")
+        assert len(s.choose([choice("a")])) == 1
+        with pytest.raises(ToolProblem, match="only one of these similar services: Flixora, Reelnest"):
+            s.choose([choice("a"), choice("b")])
 
 
 # --- Repeats and timing ---
@@ -237,10 +255,35 @@ def test_plan_options_show_every_saving_and_hide_tiny_categories(ready):
     assert (gym["action"], gym["saves_per_month"]) == ("Cancel Ironleaf Gym", "£34.99")
 
 
-def test_a_plan_that_falls_short_says_by_how_much(ready):
+def test_python_raises_the_cuts_when_a_plan_falls_short(ready):
     small = [p | {"percent": 5} if p["percent"] else p for p in ready.plan()]
-    assert "Short by £" in ready.tools.save_actions(small)["next_step"]
-    assert "next_step" not in ready.tools.save_actions(ready.plan())
+    result = ready.tools.save_actions(small)
+    assert result["on_track"] and "next_step" not in result
+    cuts = {p["category"]: p["percent"] for p in (json.loads(a["parameters"]) for a in ready.rows("actions")) if "category" in p}
+    assert cuts["Groceries"] <= 10 and all(5 <= percent <= 30 for percent in cuts.values())
+    saving = sum(a["monthly_saving_pence"] for a in ready.rows("actions"))
+    assert saving >= 17143 and pounds(saving) == result["total_per_month"]
+
+
+def test_a_late_plan_is_called_late_in_words(ready):
+    # £164.66 a month finishes at the end of August, and the goal is the start of August.
+    with ready.tools._reading() as s:
+        late, fine = s.goal_result(16466), s.goal_result(17765)
+    assert late["result"] == "Too late: misses the start of August 2027." and late["short_by_per_month"] == "£6.77"
+    assert fine["result"] == "Reaches the goal in time." and fine["goal"].endswith("by the start of August 2027")
+
+
+def test_a_plan_that_already_works_is_left_alone(ready):
+    ready.tools.save_actions(ready.plan())
+    cuts = [json.loads(a["parameters"]).get("percent") for a in ready.rows("actions")]
+    assert [c for c in cuts if c] == [25, 25, 10]
+
+
+def test_a_plan_that_still_falls_short_says_what_to_add(ready):
+    gym, *_ = ready.plan()
+    few = [gym] + [gym | {"option_id": f"trim-{c}", "percent": 5} for c in ("groceries", "transport")]
+    advice = ready.tools.save_actions(few)["next_step"]
+    assert "Short by £" in advice and "trim-eating-out" in advice and "trim-groceries" not in advice
 
 
 def test_repeating_a_save_changes_nothing(ready):
@@ -278,7 +321,7 @@ def test_two_agents_can_save_at_the_same_time(run):
         for job, expected in jobs:
             assert job.result()["saved"] == expected
     assert [f["title"] for f in run.rows("findings")][0] == "Flixora went up in price"
-    assert (len(run.rows("findings")), run.tools.get_run_overview()["payments_to_check"]) == (4, 0)
+    assert (len(run.rows("findings")), run.tools.get_run_overview()["payments_with_unsure_category"]) == (4, 0)
 
 
 # --- Helper ---
@@ -291,7 +334,7 @@ def test_helper_answers_from_real_figures(ready):
     assert ready.tools.query_spending("", "nowhere", "")["payments"] == 0
     assert "error" in ready.tools.query_spending("Cars", "", "") and "error" in ready.tools.query_spending("", "", "November")
     overview = ready.tools.get_run_overview()
-    assert (overview["money_in"], overview["money_out"], overview["payments_to_check"]) == ("£7,275.00", "£6,745.36", 0)
+    assert (overview["money_in"], overview["money_out"], overview["payments_with_unsure_category"]) == ("£7,275.00", "£6,745.36", 0)
 
 
 def test_what_if_changes_nothing(ready):

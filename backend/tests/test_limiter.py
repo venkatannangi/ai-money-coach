@@ -39,6 +39,19 @@ def test_caps_requests_per_minute(make):
     assert asyncio.run(go(make[1]())) == [0] * 9 + [60]
 
 
+def test_fits_checks_for_room_without_using_it(make):
+    clock, new = make
+
+    async def go(limiter):
+        assert limiter.fits(5500, 500) and limiter.fits(5500, 500)
+        await limiter.reserve(5000, 200)
+        full = limiter.fits(5500, 500)
+        clock.now += 60
+        return full, limiter.fits(5500, 500)
+
+    assert asyncio.run(go(new(950))) == (False, True)
+
+
 def test_unused_tokens_are_given_back(make):
     async def go(limiter):
         first = await limiter.reserve(3000, 3000)
