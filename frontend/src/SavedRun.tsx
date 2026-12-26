@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { createSavedRun, type Run } from "./api";
+import { COACH_NAME } from "./brand";
 import { showDay } from "./format";
 
 /** Opens the saved run. It needs no internet and no AI, so it's also the way out when the AI isn't available. */
@@ -39,7 +40,7 @@ export function SavedRunLabel({ run }: { run: Run }) {
       <strong>Saved run</strong>
       <p>
         The AI team did this work on {showDay(run.recorded_on)}, using sample data. You’re watching it played back with
-        the waits shortened. No AI is working now, and nothing is sent to Groq unless you ask the helper a question.
+        the waits shortened. No AI is working now, and nothing is sent to Groq unless you ask {COACH_NAME} a question.
       </p>
     </aside>
   );

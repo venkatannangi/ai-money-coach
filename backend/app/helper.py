@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 
 from app import db
 from app.agents import build_agent, helper_model
+from app.brand import COACH_NAME
 from app.figures import all_figures, figures_used, unsupported_amounts
 from app.redaction import remove_numbers
 from app.runner import OFFLINE, AgentError, cannot_connect, run_agent
@@ -48,7 +49,7 @@ async def ask_helper(tools: RunTools, question: str, screen: str, input_type: st
             limited = "RateLimitError" in str(error)
             raise HelperUnavailable(
                 "The free AI service has reached its limit. Please try again in a few minutes."
-                if limited else "The helper couldn't answer just now. Please try again."
+                if limited else f"{COACH_NAME} couldn't answer just now. Please try again."
             ) from error
         text, figures = result.reply, figures_used(result.reply, result.tool_results)
         if unsupported_amounts(text, result.tool_results):

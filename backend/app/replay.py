@@ -11,6 +11,7 @@ from datetime import date
 from pathlib import Path
 
 from app import db
+from app.brand import COACH_NAME
 from app.settings import PROJECT_ROOT
 
 REPLAY = PROJECT_ROOT / "sample-data" / "replay.json"
@@ -19,7 +20,7 @@ PROBLEM = "The saved run couldn't be played. Please try again."
 
 
 def load() -> dict:
-    return json.loads(REPLAY.read_text())
+    return json.loads(REPLAY.read_text().replace("{coach}", COACH_NAME))  # so a new name needs no new recording
 
 
 def begin(conn: sqlite3.Connection, run_id: str, saved: dict) -> None:

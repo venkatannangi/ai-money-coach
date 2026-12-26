@@ -1,4 +1,4 @@
-# ARD: AI Money Coach
+# ARD: Alaka
 
 Architecture Requirements Document
 

@@ -1,4 +1,4 @@
-# Build Plan: AI Money Coach
+# Build Plan: Alaka
 
 | | |
 |---|---|

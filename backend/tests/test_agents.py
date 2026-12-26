@@ -7,12 +7,13 @@ import pytest
 
 from app import agents, coach
 from app.agents import INCLUDED_SKILLS, MAX_REPLY_TOKENS, SKILLS, SKILLS_FOLDER, build_agent
+from app.brand import APP_NAME, COACH_NAME
 from app.coach import DEFAULT_BRIEFS, DEFAULT_SUMMARY, parse_briefs, write_briefs, write_summary
 from app.figures import amounts_in, unsupported_amounts
 from app.limiter import TOKENS_PER_MINUTE, RateLimiter
 from app.merchants import CATEGORIES
 from app.runner import AgentError, run_agent
-from app.settings import MODELS, OUTPUT_TOKENS_PER_MINUTE
+from app.settings import MODELS, OUTPUT_TOKENS_PER_MINUTE, PROJECT_ROOT
 from app.tools import AGENT_TOOLS, WORK_LISTS
 from checks.seed import new_run
 from tests.test_hour2 import ScriptedModel
@@ -68,6 +69,19 @@ def test_each_agent_has_its_own_model_tools_and_safety(role, tmp_path, monkeypat
     assert ("# App helper" in agent.instruction(None)) == (role == "helper")
     assert agent.model.model == MODELS[role]
     assert ("StepChange" in agent.instruction(None)) == (role in ("coach", "planner", "helper"))
+
+
+def test_users_meet_one_named_ai_guide(tmp_path, monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "test-value")
+    _, tools = new_run(tmp_path / "t.db")
+    for role in MODELS:
+        text = build_agent(role, tools).instruction(None)
+        assert (f"Your name is {COACH_NAME}" in text and "say you are an AI" in text) == (role in ("coach", "helper"))
+
+
+def test_the_page_and_the_backend_use_the_same_names():
+    page = (PROJECT_ROOT / "frontend/src/brand.ts").read_text()
+    assert f'APP_NAME = "{APP_NAME}"' in page and f'COACH_NAME = "{COACH_NAME}"' in page
 
 
 def test_every_request_fits_the_free_limit(scripted, limiters, tmp_path):

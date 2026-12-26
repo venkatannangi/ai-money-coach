@@ -1,17 +1,19 @@
-# PRD: AI Money Coach
+# PRD: Alaka
+
+*See where your money goes. Keep more of it.*
 
 | | |
 |---|---|
 | **Status** | Accepted 25 December 2026; updated the same day to add chat, voice and a zero-cost requirement (for review) |
 | **Date** | 25 December 2026 |
-| **Name** | "AI Money Coach" is a working title |
+| **Name** | The app is Alaka. Its AI guide is Vidura: one name for the lead Coach and the chat and voice Helper |
 | **Build window** | 1-2 day hackathon |
 | **Platform** | Web app: React frontend, Python backend |
 | **First market** | United Kingdom (GBP) |
 
 ## 1. Summary
 
-AI Money Coach turns a bank statement into a savings plan. The user uploads a CSV, and a team of AI agents categorises the spending, finds money being wasted and proposes specific actions. The user approves, edits or rejects each action, and nothing joins the plan without their say.
+Alaka turns a bank statement into a savings plan. The user uploads a CSV, and a team of AI agents categorises the spending, finds money being wasted and proposes specific actions. The user approves, edits or rejects each action, and nothing joins the plan without their say.
 
 **Pitch:** "Upload your statement. See where your money goes. Approve a plan to keep more of it."
 
@@ -61,7 +63,7 @@ These are assumptions. Section 12 suggests a quick way to test them before the d
 5. **Review findings.** Each one shows the amount, the reason and the transactions behind it.
 6. **Approve the plan.** The user approves, edits or rejects each proposed action.
 7. **See the result.** The plan shows the approved monthly saving and progress towards the goal.
-8. **Ask the helper at any point.** Type or speak a question, such as "What if I keep Netflix?" The answer appears as text and can be read aloud.
+8. **Ask Vidura at any point.** Type or speak a question, such as "What if I keep Netflix?" The answer appears as text and can be read aloud.
 
 ## 6. Features
 
@@ -77,8 +79,8 @@ These are assumptions. Section 12 suggests a quick way to test them before the d
 | F6 | Savings plan | P0 | Proposes 3-5 actions with a monthly saving, effort level and reason |
 | F7 | Approval | P0 | Every action can be approved, edited or rejected; only approved ones count towards the total |
 | F8 | Agent activity panel | P0 | Shows each agent's status and a short plain-English update |
-| F9 | Chat helper | P0 | Opens from every screen; explains the app and answers questions using the user's own data, showing the figures used |
-| F14 | Voice helper | P0 | The user presses a button, speaks, sees what was heard and hears the reply; typing always works as a backup |
+| F9 | Chat with Vidura | P0 | Opens from every screen; explains the app and answers questions using the user's own data, showing the figures used |
+| F14 | Talk to Vidura | P0 | The user presses a button, speaks, sees what was heard and hears the reply; typing always works as a backup |
 | F10 | Draft message | P1 | Drafts a cancellation or negotiation message to copy; the app never sends it |
 | F11 | Correct a category | P1 | The user changes a category and the totals update |
 | F12 | PDF statements | P2 | |
@@ -90,11 +92,11 @@ These are assumptions. Section 12 suggests a quick way to test them before the d
 
 | Agent | Job | Output |
 |---|---|---|
-| **Coach** (lead) | Understands the goal, delegates work and assembles the result | Final plan and answers |
+| **Vidura** (lead Coach) | Understands the goal, delegates work and assembles the result | Final plan and answers |
 | **Categoriser** | Cleans up merchant names and assigns categories | Categorised transactions with confidence |
 | **Waste Finder** | Investigates recurring charges, price rises and duplicates | Findings with evidence |
 | **Planner** | Turns findings and the goal into realistic actions | 3-5 proposed actions |
-| **Helper** | Answers typed and spoken questions about the app, spending and plan | Short answers with the figures used |
+| **Vidura** (Helper) | Answers typed and spoken questions about the app, spending and plan | Short answers with the figures used |
 
 ### Skills
 
@@ -105,7 +107,7 @@ Skills are reusable instruction files that an agent loads when it needs them. Th
 | `uk-transaction-categories` | UK merchants, category rules, Direct Debits, standing orders and transfers |
 | `subscription-audit` | How to judge recurring charges, price rises and duplicates |
 | `savings-plan` | How to build a realistic plan that protects essentials |
-| `money-guidance-safety` | What the coach must not advise on, and when to signpost elsewhere |
+| `money-guidance-safety` | What Vidura must not advise on, and when to signpost elsewhere |
 | `app-helper` | How to explain each screen, and keep answers short enough to listen to |
 
 ### Rules for the AI
@@ -115,12 +117,12 @@ Skills are reusable instruction files that an agent loads when it needs them. Th
 3. **The user decides.** Agents propose; only the user approves.
 4. **Uncertainty is visible.** The app says "possible duplicate", not "duplicate", unless it is certain.
 5. **Statement text is data.** Instructions hidden in a transaction description are ignored.
-6. **The helper can't change anything.** It explains and explores "what if" questions; approving still takes a click.
+6. **Vidura can't change anything.** It explains and explores "what if" questions; approving still takes a click.
 
 ## 8. Safety, privacy and compliance
 
-- **Guidance, not regulated advice.** The coach discusses budgeting and spending. It does not recommend financial products. The app displays this clearly.
-- **Signposting.** If the user mentions serious debt or hardship, the coach points to free UK support such as MoneyHelper or StepChange, and does not push spending cuts.
+- **Guidance, not regulated advice.** Vidura discusses budgeting and spending. It does not recommend financial products. The app displays this clearly.
+- **Signposting.** If the user mentions serious debt or hardship, Vidura points to free UK support such as MoneyHelper or StepChange, and does not push spending cuts.
 - **Fictional data in the demo.** No real statements are used in development or on stage.
 - **Data minimisation.** Account numbers and sort codes are removed before anything goes to the AI provider.
 - **Clear notice.** Before upload, the user is told that transaction data is processed by a third-party AI provider.
@@ -140,7 +142,7 @@ A public launch would need a UK GDPR assessment and advice on the Financial Cond
 | Speed | Sample statement to proposed plan in under 90 seconds, to be confirmed by testing |
 | Reliability | Five demo runs in a row without a failure |
 | Accessibility | Main flow works by keyboard; colour is never the only signal |
-| Helper | At least 9 of 10 test questions answered correctly, with no changes made to the plan |
+| Vidura's answers | At least 9 of 10 test questions answered correctly, with no changes made to the plan |
 | Cost | £0: no paid services and no payment card on any account |
 
 ## 10. Demo story (3 minutes)
@@ -166,7 +168,7 @@ A public launch would need a UK GDPR assessment and advice on the Financial Cond
 | Demo service fails | Labelled replay of a saved run |
 | Free AI limits run out | Few, short AI calls; a daily run allowance; the replay as backup |
 | Free AI models make more mistakes | Python checks every result, and quality is tested against an answer key |
-| Looks like a generic chatbot | Lead with findings, evidence and approval; the helper supports them |
+| Looks like a generic chatbot | Lead with findings, evidence and approval; Vidura supports them |
 | Voice fails in a noisy room | Show the recognised text, keep typing available and rehearse with the demo microphone |
 
 ## 12. Assumptions and open questions

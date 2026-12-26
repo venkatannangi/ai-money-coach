@@ -22,6 +22,7 @@ from typing import Annotated, Literal
 from app import db, replay
 from app.analysis import analyse
 from app.events import describe
+from app.brand import APP_NAME, COACH_NAME
 from app.helper import HelperUnavailable, ask_helper
 from app.importer import MAX_BYTES, ImportProblem, import_csv
 from app.money import PlanProblem, first_saving_month, forecast
@@ -82,7 +83,7 @@ def create_app(
             task.cancel()
         await asyncio.gather(*running.values(), return_exceptions=True)
 
-    app = FastAPI(title="AI Money Coach", lifespan=lifespan)
+    app = FastAPI(title=APP_NAME, lifespan=lifespan)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 
     @app.middleware("http")
@@ -239,7 +240,7 @@ def create_app(
     async def ask(run_id: str, question: Question) -> dict:
         tools = tools_for(run_id)
         if chat_locks[run_id].locked():
-            raise NotAllowed("The helper is still answering your last question.")
+            raise NotAllowed(f"{COACH_NAME} is still answering your last question.")
         async with chat_locks[run_id]:
             try:
                 return await ask_helper(tools, question.text, question.screen, question.input_type)

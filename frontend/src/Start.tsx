@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { createSampleRun, uploadStatement } from "./api";
+import { CAPTION, NAME_MEANING } from "./brand";
 import { SavedRunButton } from "./SavedRun";
 
 export function Start({ onCreated }: { onCreated: (id: string) => void }) {
@@ -20,7 +21,7 @@ export function Start({ onCreated }: { onCreated: (id: string) => void }) {
 
   return (
     <div className="start">
-      <h1>See where your money goes, then plan for something better</h1>
+      <h1>{CAPTION}</h1>
       <p className="lead">
         Add a bank statement and set a savings goal. A team of AI agents looks for waste and suggests a plan, and
         nothing goes into the plan until you approve it.
@@ -74,6 +75,11 @@ export function Start({ onCreated }: { onCreated: (id: string) => void }) {
         <div>
           <SavedRunButton />
         </div>
+      </section>
+
+      <section aria-labelledby="about">
+        <h2 id="about">About the name</h2>
+        <p>{NAME_MEANING}</p>
       </section>
 
       {busy && <p role="status">Reading the statement…</p>}

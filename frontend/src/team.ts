@@ -1,7 +1,8 @@
 import type { AgentEvent, Status } from "./api";
+import { COACH_NAME } from "./brand.ts"; // the full name, so the tests can run without a build
 
 export const TEAM = {
-  coach: { name: "Coach", job: "Leads the team. Gives each agent a task, then writes your summary." },
+  coach: { name: COACH_NAME, job: "Leads the team. Gives each agent a task, then writes your summary." },
   categoriser: { name: "Categoriser", job: "Works out what each unfamiliar payment was for." },
   waste_finder: { name: "Waste Finder", job: "Checks subscriptions, price rises and possible double charges." },
   planner: { name: "Planner", job: "Turns what the team found into savings that could reach your goal." },
@@ -12,8 +13,8 @@ export type State = "waiting" | "working" | "paused" | "done" | "stopped" | "ski
 
 const BEFORE_START: Record<Role, string> = {
   coach: "About to start.",
-  categoriser: "Waiting for a task from the Coach.",
-  waste_finder: "Waiting for a task from the Coach.",
+  categoriser: `Waiting for a task from ${COACH_NAME}.`,
+  waste_finder: `Waiting for a task from ${COACH_NAME}.`,
   planner: "Waiting for the Categoriser and the Waste Finder.",
 };
 

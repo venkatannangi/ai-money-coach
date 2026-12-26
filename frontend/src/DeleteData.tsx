@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { deleteEverything } from "./api";
+import { COACH_NAME } from "./brand";
 import { forgetConversations } from "./Helper";
 
 export function DeleteData({ onDeleted }: { onDeleted: () => void }) {
@@ -35,8 +36,8 @@ export function DeleteData({ onDeleted }: { onDeleted: () => void }) {
       <dialog ref={dialog} aria-labelledby="delete">
         <h2 id="delete">Delete all your data?</h2>
         <p>
-          This removes every statement, finding, plan, agent step and helper message that this app has saved on this
-          computer. You can’t undo it.
+          This removes every statement, finding, plan, agent step and {COACH_NAME} message that this app has saved on
+          this computer. You can’t undo it.
         </p>
         <p>
           It can’t remove anything already sent to Groq, the AI provider, which may keep logs for up to 30 days. Your

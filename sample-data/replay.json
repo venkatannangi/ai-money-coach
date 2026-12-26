@@ -333,13 +333,13 @@
    "at": 0.0,
    "agent": "coach",
    "kind": "started",
-   "message": "Coach is deciding what each agent should do"
+   "message": "{coach} is deciding what each agent should do"
   },
   {
    "at": 4.6,
    "agent": "coach",
    "kind": "finished",
-   "message": "Coach handed out the tasks"
+   "message": "{coach} handed out the tasks"
   },
   {
    "at": 4.6,
@@ -450,13 +450,13 @@
    "at": 66.7,
    "agent": "coach",
    "kind": "started",
-   "message": "Coach is writing your summary"
+   "message": "{coach} is writing your summary"
   },
   {
    "at": 66.9,
    "agent": "coach",
    "kind": "finished",
-   "message": "Coach finished your summary"
+   "message": "{coach} finished your summary"
   }
  ]
 }

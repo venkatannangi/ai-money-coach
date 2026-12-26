@@ -1,9 +1,10 @@
 """Turns agent steps into the short messages shown in the activity panel."""
 
+from app.brand import COACH_NAME
 from app.runner import Activity
 
 NAMES = {
-    "coach": "Coach", "categoriser": "Categoriser", "waste_finder": "Waste Finder", "planner": "Planner", "helper": "Helper",
+    "coach": COACH_NAME, "categoriser": "Categoriser", "waste_finder": "Waste Finder", "planner": "Planner", "helper": COACH_NAME,
 }
 
 

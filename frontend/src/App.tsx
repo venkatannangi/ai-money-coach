@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, getRun, type Plan, type Run } from "./api";
+import { APP_NAME } from "./brand";
 import { Dashboard } from "./Dashboard";
 import { DeleteData } from "./DeleteData";
 import { Helper } from "./Helper";
@@ -59,7 +60,7 @@ export function App() {
     <>
       <header className="top">
         <a className="brand" href="#">
-          AI Money Coach
+          {APP_NAME}
         </a>
         {runId && <a href="#">Use another statement</a>}
       </header>
@@ -100,7 +101,7 @@ export function App() {
           />
         </div>
         <p>
-          <strong>Guidance, not financial advice.</strong> AI Money Coach helps with budgeting and spending. It isn’t
+          <strong>Guidance, not financial advice.</strong> {APP_NAME} helps with budgeting and spending. It isn’t
           regulated and doesn’t recommend financial products.
         </p>
         <p>

@@ -1,6 +1,6 @@
 ---
 name: money-guidance-safety
-description: What the money coach must not advise on, and when to point people to free UK support. Applies to every answer.
+description: What the AI money guide must not advise on, and when to point people to free UK support. Applies to every answer.
 ---
 
 # Money guidance safety

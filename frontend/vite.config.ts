@@ -1,5 +1,6 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig, type ProxyOptions } from "vite";
+import { APP_NAME, CAPTION } from "./src/brand";
 
 const api: ProxyOptions = {
   target: "http://127.0.0.1:8000",
@@ -14,7 +15,13 @@ const api: ProxyOptions = {
 };
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: "brand-names",
+      transformIndexHtml: (html) => html.replaceAll("%APP_NAME%", APP_NAME).replaceAll("%CAPTION%", CAPTION),
+    },
+  ],
   // The backend only accepts this port, so fail rather than pick another.
   server: { port: 5173, strictPort: true, proxy: { "/api": api } },
 });

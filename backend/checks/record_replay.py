@@ -10,6 +10,7 @@ from pathlib import Path
 
 from app import db
 from app.api import SAMPLE
+from app.brand import COACH_NAME
 from app.importer import import_csv
 from app.money import price_plan
 from app.replay import REPLAY
@@ -60,7 +61,7 @@ def record(path: Path, run_id: str) -> dict:
             "events": [
                 {
                     "at": round((datetime.fromisoformat(e["created_at"]) - start).total_seconds(), 1),
-                    "agent": e["agent"], "kind": e["kind"], "message": e["message"],
+                    "agent": e["agent"], "kind": e["kind"], "message": e["message"].replace(COACH_NAME, "{coach}"),
                 }
                 | next(({"saves": what} for start_, what in SAVES.items() if e["message"].startswith(start_)), {})
                 for e in events

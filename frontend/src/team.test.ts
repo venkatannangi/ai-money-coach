@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { COACH_NAME } from "./brand.ts";
 import { agentView, secondsTaken, type Role } from "./team.ts";
 
 // The order of steps in a real run on 26 December 2026.
 const REAL_RUN: [Role, string, string][] = [
-  ["coach", "started", "Coach is deciding what each agent should do"],
-  ["coach", "finished", "Coach handed out the tasks"],
+  ["coach", "started", `${COACH_NAME} is deciding what each agent should do`],
+  ["coach", "finished", `${COACH_NAME} handed out the tasks`],
   ["categoriser", "started", "Categoriser started"],
   ["categoriser", "tool_finished", "Categoriser has 12 merchants to identify"],
   ["waste_finder", "started", "Waste Finder started"],
@@ -18,8 +19,8 @@ const REAL_RUN: [Role, string, string][] = [
   ["planner", "waiting", "Planner is waiting for the free AI service, which can take up to a minute"],
   ["planner", "tool_finished", "Planner proposed 5 actions"],
   ["planner", "finished", "Planner finished"],
-  ["coach", "started", "Coach is writing your summary"],
-  ["coach", "finished", "Coach finished your summary"],
+  ["coach", "started", `${COACH_NAME} is writing your summary`],
+  ["coach", "finished", `${COACH_NAME} finished your summary`],
 ];
 const steps = (count: number) =>
   REAL_RUN.slice(0, count).map(([agent, kind, message], i) => ({

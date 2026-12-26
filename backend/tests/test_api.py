@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from app import agents
 from app.api import create_app
+from app.brand import COACH_NAME
 from app.events import describe
 from app.runner import Activity
 from checks.hour7 import rows
@@ -62,7 +63,7 @@ def test_a_run_can_be_started_followed_and_read(live):
     assert [e[0] for e in events[:-1]] == list(range(1, len(events)))
     assert events[-1][1:] == ("end", {"status": "ready", "problem": ""})
     messages = [e[2]["message"] for e in events[:-1]]
-    for expected in ("Coach handed out the tasks", "Planner took over with the team's results", "Coach finished your summary", "Categoriser categorised 12 merchants", "Waste Finder reported 4 findings", "Planner proposed 4 actions"):
+    for expected in (f"{COACH_NAME} handed out the tasks", "Planner took over with the team's results", f"{COACH_NAME} finished your summary", "Categoriser categorised 12 merchants", "Waste Finder reported 4 findings", "Planner proposed 4 actions"):
         assert expected in messages
     run = live.client.get(live.url).json()
     assert (run["status"], run["summary"], len(run["findings"]), len(run["plan"]["actions"])) == ("ready", SUMMARY, 4, 4)

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { askHelper, type InputType, type Message, type Run, type Screen } from "./api";
+import { COACH_NAME, GREETING } from "./brand";
 import { money } from "./format";
 import { canListen, listen, speak, stopSpeaking } from "./speech";
 
@@ -34,10 +35,10 @@ export function Helper({ run }: { run: Run | null }) {
   return (
     <>
       <button ref={opener} className="primary helper-button" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {open ? "Close helper" : "Ask the helper"}
+        {open ? "Close chat" : `Ask ${COACH_NAME}`}
       </button>
       {open && (
-        <aside className="helper" aria-label="Helper" onKeyDown={(e) => e.key === "Escape" && close()}>
+        <aside className="helper" aria-label={COACH_NAME} onKeyDown={(e) => e.key === "Escape" && close()}>
           {run ? <Chat run={run} /> : <Welcome />}
         </aside>
       )}
@@ -48,6 +49,7 @@ export function Helper({ run }: { run: Run | null }) {
 function Welcome() {
   return (
     <div className="messages">
+      <p className="message reply">{GREETING}</p>
       <h2>How this works</h2>
       <p>Choose <strong>Try sample data</strong> to look around with made-up payments, or <strong>Choose a CSV file</strong> to use your own statement.</p>
       <p>Next, set a savings goal and start the AI analysis. You’ll see possible waste and a plan, and you approve each action yourself.</p>
@@ -160,9 +162,10 @@ function Chat({ run }: { run: Run }) {
         <p className="quiet">
           Questions go to Groq, a third-party AI provider. I can explain and explore, but only you can change your plan.
         </p>
+        <p className="message reply">{GREETING}</p>
         {messages.map((m, i) => (
           <div key={i} className={`message ${m.role === "user" ? "user" : "reply"}`}>
-            <span className="hidden">{m.role === "user" ? "You: " : "Helper: "}</span>
+            <span className="hidden">{m.role === "user" ? "You: " : `${COACH_NAME}: `}</span>
             {m.text}
             {m.figures.length > 0 && (
               <details>
