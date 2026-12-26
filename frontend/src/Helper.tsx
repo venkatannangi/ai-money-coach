@@ -58,6 +58,7 @@ function Welcome() {
 
 // Kept outside the panel, so closing and opening it doesn't lose the conversation.
 const conversations = new Map<string, Message[]>();
+export const forgetConversations = () => conversations.clear();
 
 function Chat({ run }: { run: Run }) {
   const [messages, setMessages] = useState<Message[]>(() => conversations.get(run.id) ?? run.messages);

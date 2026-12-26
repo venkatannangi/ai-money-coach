@@ -1,0 +1,462 @@
+{
+ "about": "A real AI run of the fictional sample data. Rows and findings are counted from 1.",
+ "recorded_on": "2026-12-26",
+ "goal": {
+  "name": "Holiday",
+  "pence": 120000,
+  "date": "2027-08-01"
+ },
+ "summary": "Your plan is all about trimming the extra spend so you can put more into your holiday pot. It’s up to you to decide which of those suggested cuts you’ll green‐light.",
+ "categories": [
+  {
+   "row": 6,
+   "merchant": "Ironleaf Gym",
+   "category": "Health and fitness",
+   "confidence": "high"
+  },
+  {
+   "row": 12,
+   "merchant": "Krnl Noodle",
+   "category": "Eating out",
+   "confidence": "high"
+  },
+  {
+   "row": 15,
+   "merchant": "Flixora Streaming",
+   "category": "Subscriptions",
+   "confidence": "high"
+  },
+  {
+   "row": 17,
+   "merchant": "Copper Kettle Cafe",
+   "category": "Eating out",
+   "confidence": "high"
+  },
+  {
+   "row": 18,
+   "merchant": "Copper Kettle Cafe",
+   "category": "Eating out",
+   "confidence": "high"
+  },
+  {
+   "row": 25,
+   "merchant": "The Weavers Arms",
+   "category": "Eating out",
+   "confidence": "high"
+  },
+  {
+   "row": 26,
+   "merchant": "Reelnest TV",
+   "category": "Subscriptions",
+   "confidence": "high"
+  },
+  {
+   "row": 28,
+   "merchant": "Threadhaus Clothing",
+   "category": "Shopping",
+   "confidence": "high"
+  },
+  {
+   "row": 29,
+   "merchant": "Tuneleaf Music",
+   "category": "Subscriptions",
+   "confidence": "high"
+  },
+  {
+   "row": 34,
+   "merchant": "Brckyd Kitchen",
+   "category": "Eating out",
+   "confidence": "low"
+  },
+  {
+   "row": 47,
+   "merchant": "Copper Kettle Cafe",
+   "category": "Eating out",
+   "confidence": "high"
+  },
+  {
+   "row": 49,
+   "merchant": "Ironleaf Gym",
+   "category": "Health and fitness",
+   "confidence": "high"
+  },
+  {
+   "row": 57,
+   "merchant": "Flixora Streaming",
+   "category": "Subscriptions",
+   "confidence": "high"
+  },
+  {
+   "row": 59,
+   "merchant": "Krnl Noodle",
+   "category": "Eating out",
+   "confidence": "high"
+  },
+  {
+   "row": 61,
+   "merchant": "The Weavers Arms",
+   "category": "Eating out",
+   "confidence": "high"
+  },
+  {
+   "row": 62,
+   "merchant": "Albert Hall",
+   "category": "Entertainment",
+   "confidence": "high"
+  },
+  {
+   "row": 66,
+   "merchant": "Copper Kettle Cafe",
+   "category": "Eating out",
+   "confidence": "high"
+  },
+  {
+   "row": 67,
+   "merchant": "Reelnest TV",
+   "category": "Subscriptions",
+   "confidence": "high"
+  },
+  {
+   "row": 68,
+   "merchant": "LMN Studio Homeware",
+   "category": "Shopping",
+   "confidence": "low"
+  },
+  {
+   "row": 70,
+   "merchant": "Hollin & Finch Opticians",
+   "category": "Health and fitness",
+   "confidence": "high"
+  },
+  {
+   "row": 71,
+   "merchant": "Hollin & Finch Opticians",
+   "category": "Health and fitness",
+   "confidence": "high"
+  },
+  {
+   "row": 72,
+   "merchant": "Tuneleaf Music",
+   "category": "Subscriptions",
+   "confidence": "high"
+  },
+  {
+   "row": 82,
+   "merchant": "Brckyd Kitchen",
+   "category": "Eating out",
+   "confidence": "low"
+  },
+  {
+   "row": 89,
+   "merchant": "Copper Kettle Cafe",
+   "category": "Eating out",
+   "confidence": "high"
+  },
+  {
+   "row": 95,
+   "merchant": "The Weavers Arms",
+   "category": "Eating out",
+   "confidence": "high"
+  },
+  {
+   "row": 98,
+   "merchant": "Ironleaf Gym",
+   "category": "Health and fitness",
+   "confidence": "high"
+  },
+  {
+   "row": 101,
+   "merchant": "LMN Studio Homeware",
+   "category": "Shopping",
+   "confidence": "low"
+  },
+  {
+   "row": 104,
+   "merchant": "Krnl Noodle",
+   "category": "Eating out",
+   "confidence": "high"
+  },
+  {
+   "row": 105,
+   "merchant": "Flixora Streaming",
+   "category": "Subscriptions",
+   "confidence": "high"
+  },
+  {
+   "row": 112,
+   "merchant": "Threadhaus Clothing",
+   "category": "Shopping",
+   "confidence": "high"
+  },
+  {
+   "row": 114,
+   "merchant": "Brckyd Kitchen",
+   "category": "Eating out",
+   "confidence": "low"
+  },
+  {
+   "row": 115,
+   "merchant": "Reelnest TV",
+   "category": "Subscriptions",
+   "confidence": "high"
+  },
+  {
+   "row": 116,
+   "merchant": "Copper Kettle Cafe",
+   "category": "Eating out",
+   "confidence": "high"
+  },
+  {
+   "row": 119,
+   "merchant": "Tuneleaf Music",
+   "category": "Subscriptions",
+   "confidence": "high"
+  }
+ ],
+ "findings": [
+  {
+   "type": "price_rise",
+   "row": 15,
+   "title": "Flixora Streaming went up in price",
+   "reason": "The monthly price went up in the latest payment.",
+   "certainty": "confirmed",
+   "monthly_pence": 300,
+   "one_off_pence": 0,
+   "evidence": [
+    15,
+    57,
+    105
+   ]
+  },
+  {
+   "type": "duplicate",
+   "row": 70,
+   "title": "Possible duplicate payment to Hollin & Finch Opticians",
+   "reason": "Two matching payments on the same day may be a mistake, so ask the shop.",
+   "certainty": "possible",
+   "monthly_pence": 0,
+   "one_off_pence": 4250,
+   "evidence": [
+    70,
+    71
+   ]
+  },
+  {
+   "type": "recurring_review",
+   "row": 6,
+   "title": "Regular payment to Ironleaf Gym",
+   "reason": "This gym membership renews every month, so check that you still use it.",
+   "certainty": "possible",
+   "monthly_pence": 3499,
+   "one_off_pence": 0,
+   "evidence": [
+    6,
+    49,
+    98
+   ]
+  },
+  {
+   "type": "similar_services",
+   "row": 15,
+   "title": "Similar services: Flixora Streaming and Reelnest TV",
+   "reason": "You may have two overlapping streaming subscriptions and only need one.",
+   "certainty": "possible",
+   "monthly_pence": 2198,
+   "one_off_pence": 0,
+   "evidence": [
+    15,
+    26,
+    57,
+    67,
+    105,
+    115
+   ]
+  }
+ ],
+ "actions": [
+  {
+   "type": "cancel",
+   "finding": 3,
+   "parameters": {
+    "payment": 6
+   },
+   "reason": "Check that you still use this membership before the next payment.",
+   "effort": "easy",
+   "monthly_saving_pence": 3499
+  },
+  {
+   "type": "cancel",
+   "finding": 4,
+   "parameters": {
+    "payment": 15
+   },
+   "reason": "Check that you still use this membership before the next payment.",
+   "effort": "easy",
+   "monthly_saving_pence": 1299
+  },
+  {
+   "type": "trim_category",
+   "finding": null,
+   "parameters": {
+    "category": "Eating out",
+    "percent": 30
+   },
+   "reason": "One fewer takeaway each week is a gentle place to start.",
+   "effort": "medium",
+   "monthly_saving_pence": 8100
+  },
+  {
+   "type": "trim_category",
+   "finding": null,
+   "parameters": {
+    "category": "Shopping",
+    "percent": 30
+   },
+   "reason": "One fewer impulse buy each week is a gentle place to start.",
+   "effort": "medium",
+   "monthly_saving_pence": 6900
+  },
+  {
+   "type": "trim_category",
+   "finding": null,
+   "parameters": {
+    "category": "Health and fitness",
+    "percent": 20
+   },
+   "reason": "One fewer fitness class each week is a gentle place to start.",
+   "effort": "medium",
+   "monthly_saving_pence": 767
+  }
+ ],
+ "events": [
+  {
+   "at": 0.0,
+   "agent": "coach",
+   "kind": "started",
+   "message": "Coach is deciding what each agent should do"
+  },
+  {
+   "at": 4.6,
+   "agent": "coach",
+   "kind": "finished",
+   "message": "Coach handed out the tasks"
+  },
+  {
+   "at": 4.6,
+   "agent": "categoriser",
+   "kind": "started",
+   "message": "Categoriser started"
+  },
+  {
+   "at": 4.6,
+   "agent": "categoriser",
+   "kind": "tool_finished",
+   "message": "Categoriser has 12 merchants to identify"
+  },
+  {
+   "at": 4.6,
+   "agent": "waste_finder",
+   "kind": "started",
+   "message": "Waste Finder started"
+  },
+  {
+   "at": 4.6,
+   "agent": "waste_finder",
+   "kind": "tool_finished",
+   "message": "Waste Finder has 7 possible issues to check"
+  },
+  {
+   "at": 5.0,
+   "agent": "waste_finder",
+   "kind": "skill_loaded",
+   "message": "Waste Finder loaded the subscription-audit skill"
+  },
+  {
+   "at": 5.0,
+   "agent": "categoriser",
+   "kind": "skill_loaded",
+   "message": "Categoriser loaded the uk-transaction-categories skill"
+  },
+  {
+   "at": 5.7,
+   "agent": "categoriser",
+   "kind": "tool_finished",
+   "message": "Categoriser categorised 12 merchants",
+   "saves": "categories"
+  },
+  {
+   "at": 5.7,
+   "agent": "categoriser",
+   "kind": "finished",
+   "message": "Categoriser finished"
+  },
+  {
+   "at": 6.0,
+   "agent": "waste_finder",
+   "kind": "tool_finished",
+   "message": "Waste Finder reported 4 findings",
+   "saves": "findings"
+  },
+  {
+   "at": 6.0,
+   "agent": "waste_finder",
+   "kind": "finished",
+   "message": "Waste Finder finished"
+  },
+  {
+   "at": 6.1,
+   "agent": "planner",
+   "kind": "started",
+   "message": "Planner took over with the team's results"
+  },
+  {
+   "at": 6.1,
+   "agent": "planner",
+   "kind": "tool_finished",
+   "message": "Planner is comparing ways to save"
+  },
+  {
+   "at": 6.4,
+   "agent": "planner",
+   "kind": "skill_loaded",
+   "message": "Planner loaded the savings-plan skill"
+  },
+  {
+   "at": 7.5,
+   "agent": "planner",
+   "kind": "tool_finished",
+   "message": "Planner is fixing a mistake"
+  },
+  {
+   "at": 7.5,
+   "agent": "planner",
+   "kind": "waiting",
+   "message": "Planner is waiting for the free AI service, which can take up to a minute"
+  },
+  {
+   "at": 66.7,
+   "agent": "planner",
+   "kind": "tool_finished",
+   "message": "Planner proposed 5 actions",
+   "saves": "actions"
+  },
+  {
+   "at": 66.7,
+   "agent": "planner",
+   "kind": "finished",
+   "message": "Planner finished"
+  },
+  {
+   "at": 66.7,
+   "agent": "coach",
+   "kind": "started",
+   "message": "Coach is writing your summary"
+  },
+  {
+   "at": 66.9,
+   "agent": "coach",
+   "kind": "finished",
+   "message": "Coach finished your summary"
+  }
+ ]
+}

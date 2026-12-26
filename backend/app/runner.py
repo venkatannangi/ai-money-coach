@@ -13,6 +13,14 @@ APP_NAME = "ai-money-coach"
 REMINDER = "Nothing has been saved yet, so the user can't see your work. Call {tool} now."
 
 
+def cannot_connect(error: BaseException | str) -> bool:
+    """The request never reached the AI service, usually because there's no internet connection."""
+    return any(sign in str(error) for sign in ("Cannot connect to host", "APIConnectionError", "Connection error"))
+
+
+OFFLINE = "The AI service can't be reached. Check your internet connection"
+
+
 class AgentError(RuntimeError):
     """Keeps what the agent did before it failed, so the cause can be found."""
 

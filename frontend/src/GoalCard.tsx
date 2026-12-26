@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { startAnalysis, type Run } from "./api";
+import { SavedRunButton } from "./SavedRun";
 import { goalMonths, money, readPounds, showMonth } from "./format";
 
 const SAMPLE_GOAL = { name: "Holiday", pence: 120000, date: "2027-08-01" };
@@ -24,8 +25,10 @@ export function GoalCard({ run, onStarted, onReview }: Props) {
         </h2>
         {run.status === "analysing" ? (
           <p role="status">
-            <span className="dot" aria-hidden="true" /> The AI team is looking through your payments. This usually
-            takes about a minute.
+            <span className="dot" aria-hidden="true" />{" "}
+            {run.recorded_on
+              ? "Playing back the AI team’s work. This takes about 15 seconds."
+              : "The AI team is looking through your payments. This usually takes about a minute."}
           </p>
         ) : (
           <>
@@ -64,8 +67,9 @@ export function GoalCard({ run, onStarted, onReview }: Props) {
       {run.status === "failed" && (
         <div className="alert" role="alert">
           <p>
-            <strong>The analysis didn’t finish.</strong> {run.problem}
+            <strong>The analysis didn’t finish.</strong> {run.problem} Your dashboard still works.
           </p>
+          <SavedRunButton />
         </div>
       )}
       <form onSubmit={(event) => void submit(event)} noValidate>

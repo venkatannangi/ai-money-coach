@@ -22,7 +22,8 @@ CREATE TABLE IF NOT EXISTS runs (
     is_sample INTEGER NOT NULL CHECK (is_sample IN (0, 1)),
     summary TEXT NOT NULL DEFAULT '',
     problem TEXT NOT NULL DEFAULT '',
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    recorded_on TEXT NOT NULL DEFAULT ''  -- set only while showing a saved run
 ) STRICT;
 CREATE TABLE IF NOT EXISTS transactions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -102,6 +103,12 @@ def connect(path: Path = DB_PATH) -> sqlite3.Connection:
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA secure_delete = ON")  # overwrite deleted data, not just hide it
     conn.executescript(SCHEMA)
+    if "recorded_on" not in [c["name"] for c in conn.execute("PRAGMA table_info(runs)")]:
+        try:  # a database made before saved runs were added
+            conn.execute("ALTER TABLE runs ADD COLUMN recorded_on TEXT NOT NULL DEFAULT ''")
+        except sqlite3.OperationalError as error:
+            if "duplicate column" not in str(error):  # another connection may have just added it
+                raise
     return conn
 
 
@@ -125,13 +132,16 @@ def create_run(conn: sqlite3.Connection, transactions: Iterable[Transaction], is
     return run_id
 
 
-def start_analysis(conn: sqlite3.Connection, run_id: str, goal_name: str, goal_pence: int, goal_date: date) -> None:
-    """Save the goal and let the agents write to this run."""
+def start_analysis(
+    conn: sqlite3.Connection, run_id: str, goal_name: str, goal_pence: int, goal_date: date, recorded_on: str = ""
+) -> None:
+    """Save the goal and let the agents write to this run. A saved run also has the date it was recorded."""
     with conn:
         changed = conn.execute(
-            "UPDATE runs SET status = 'analysing', summary = '', problem = '', goal_name = ?, goal_pence = ?, goal_date = ?"
+            "UPDATE runs SET status = 'analysing', summary = '', problem = '', goal_name = ?, goal_pence = ?, goal_date = ?,"
+            " recorded_on = ?"
             " WHERE id = ? AND status IN ('imported', 'failed')",
-            (goal_name, goal_pence, goal_date.isoformat(), run_id),
+            (goal_name, goal_pence, goal_date.isoformat(), recorded_on, run_id),
         ).rowcount
         if changed:  # a new attempt starts with an empty activity panel
             conn.execute("DELETE FROM run_events WHERE run_id = ?", (run_id,))
@@ -184,3 +194,9 @@ def get_transactions(conn: sqlite3.Connection, run_id: str) -> list[sqlite3.Row]
 def delete_run(conn: sqlite3.Connection, run_id: str) -> bool:
     with conn:
         return conn.execute("DELETE FROM runs WHERE id = ?", (run_id,)).rowcount > 0
+
+
+def delete_everything(conn: sqlite3.Connection) -> None:
+    """Every statement, finding, plan, step and chat message. Linked rows go with their run."""
+    with conn:
+        conn.execute("DELETE FROM runs")

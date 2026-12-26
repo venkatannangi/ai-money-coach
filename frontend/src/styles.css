@@ -65,6 +65,12 @@ button { font-weight: 600; cursor: pointer; }
 button:hover:not(:disabled) { border-color: var(--accent); }
 button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 button:disabled { opacity: 0.6; cursor: default; }
+button.danger { background: var(--alert-back); border-color: var(--alert-line); }
+.saved-run { margin-bottom: 20px; padding: 14px 16px; background: var(--review-back); color: var(--review-text); border-radius: 8px; }
+.saved-choice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+dialog { width: min(460px, calc(100vw - 32px)); margin: auto; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--text); }
+dialog::backdrop { background: rgb(0 0 0 / 0.5); }
+dialog > * + * { margin-top: 12px; }
 
 .alert { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; background: var(--alert-back); border: 1px solid var(--alert-line); border-radius: 8px; }
 .field-problem { padding-left: 10px; border-left: 3px solid var(--alert-line); }

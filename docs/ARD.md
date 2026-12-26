@@ -183,6 +183,8 @@ Goal forecast = target amount ÷ approved monthly saving, rounded up to whole mo
 | `GET /api/runs/{id}` | Status, dashboard, findings and plan |
 | `PATCH /api/runs/{id}/actions/{action_id}` | Approve, edit or reject an action. A new cost turns a cancellation into a reduction |
 | `DELETE /api/runs/{id}` | Delete the run, its chat and its agent history |
+| `DELETE /api/runs` | **Delete my data**: delete every run |
+| `POST /api/runs?saved=true` | Play the saved run, without using AI |
 | `POST /api/runs/{id}/messages` | Ask the helper; typed and spoken questions use the same endpoint |
 | `PATCH /api/runs/{id}/transactions/{transaction_id}` | Correct a category (P1) |
 

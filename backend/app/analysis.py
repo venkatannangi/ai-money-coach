@@ -10,7 +10,8 @@ from pathlib import Path
 from app import db
 from app.agents import SAVE_TOOLS, CallBudget, build_agent, first_message
 from app.coach import DEFAULT_BRIEFS, DEFAULT_SUMMARY, CoachText, write_briefs, write_summary
-from app.runner import Activity, AgentError, run_agent
+from app.runner import OFFLINE, Activity, AgentError, cannot_connect, run_agent
+from app.settings import MissingKeyError
 from app.tools import WORK_LISTS, RunTools
 
 MAX_SECONDS = 180
@@ -37,8 +38,12 @@ def _explain(error: BaseException) -> str:
     text = str(error)
     if isinstance(error, TimeoutError):
         return "The analysis took too long, so it was stopped. Please try again."
+    if isinstance(error, MissingKeyError):
+        return text
+    if cannot_connect(error):
+        return f"{OFFLINE}, then try again. You can also watch the saved run."
     if "RateLimitError" in text:
-        return "The free AI service has reached its limit. Try again later, or open the saved run."
+        return "The free AI service has reached its limit. Try again later, or watch the saved run."
     if "limit of" in text and "AI calls" in text:
         return "The analysis used too many AI calls, so it was stopped. Please try again."
     return "The AI team couldn't finish. Please try again."
@@ -80,7 +85,7 @@ async def analyse(
                 if role == "planner" and plan_saved:
                     return  # it failed while improving a plan that already works
                 # Saves are safe to repeat, but trying again can't fix a limit.
-                if attempt == 2 or "RateLimitError" in str(error) or budget.used >= budget.limit:
+                if attempt == 2 or cannot_connect(error) or "RateLimitError" in str(error) or budget.used >= budget.limit:
                     raise
                 on_activity(Activity(role, "retrying"))
 

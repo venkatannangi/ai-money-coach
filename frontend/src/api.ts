@@ -65,6 +65,8 @@ export type Run = {
   is_sample: boolean;
   summary: string;
   problem: string;
+  /** The date a saved run was recorded, or "" for a live one. */
+  recorded_on: string;
   goal: Goal | null;
   overview: {
     from: string;
@@ -113,6 +115,10 @@ async function call<T>(path: string, options?: RequestInit): Promise<T> {
 const MAX_BYTES = 2 * 1024 * 1024;
 
 export const createSampleRun = () => call<{ id: string }>("?sample=true", { method: "POST" });
+
+export const createSavedRun = () => call<{ id: string }>("?saved=true", { method: "POST" });
+
+export const deleteEverything = () => call<void>("", { method: "DELETE" });
 
 export async function uploadStatement(file: File) {
   // The backend checks this too, but would cut the upload off before the browser could read its message.

@@ -5,6 +5,7 @@ import { money, showDay, showMonth } from "./format";
 import { Findings } from "./Findings";
 import { GoalCard } from "./GoalCard";
 import { PlanReview } from "./PlanReview";
+import { SavedRunLabel } from "./SavedRun";
 
 const NEEDS_REVIEW = "Needs review";
 
@@ -204,6 +205,7 @@ export function Dashboard({ run, onChanged, onPlan }: Props) {
   const refresh = useCallback(() => void onChanged(), [onChanged]);
   return (
     <div className="dashboard">
+      <SavedRunLabel run={run} />
       <div>
         <h1>Your money</h1>
         <p className="quiet">

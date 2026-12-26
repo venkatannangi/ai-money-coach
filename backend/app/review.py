@@ -59,7 +59,7 @@ def run_view(tools: RunTools) -> dict:
         messages = s.conn.execute("SELECT * FROM chat_messages WHERE run_id = ? ORDER BY id", (s.run_id,)).fetchall()
         return {
             "id": s.run["id"], "status": s.run["status"], "is_sample": bool(s.run["is_sample"]),
-            "summary": s.run["summary"], "problem": s.run["problem"],
+            "summary": s.run["summary"], "problem": s.run["problem"], "recorded_on": s.run["recorded_on"],
             "goal": s.run["goal_pence"] and {
                 "name": s.run["goal_name"], "pence": s.run["goal_pence"], "date": s.run["goal_date"],
             },

@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { createSampleRun, uploadStatement } from "./api";
+import { SavedRunButton } from "./SavedRun";
 
 export function Start({ onCreated }: { onCreated: (id: string) => void }) {
   const [busy, setBusy] = useState(false);
@@ -64,6 +65,16 @@ export function Start({ onCreated }: { onCreated: (id: string) => void }) {
           </button>
         </section>
       </div>
+
+      <section className="card saved-choice">
+        <div>
+          <h2>Short on time, or offline?</h2>
+          <p>Watch the AI team’s earlier work on the sample data. It doesn’t use the AI service.</p>
+        </div>
+        <div>
+          <SavedRunButton />
+        </div>
+      </section>
 
       {busy && <p role="status">Reading the statement…</p>}
       {problem && (

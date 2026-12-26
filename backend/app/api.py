@@ -11,6 +11,7 @@ import asyncio
 import json
 import logging
 import os
+import sqlite3
 from collections import defaultdict
 from collections.abc import Callable
 from contextlib import asynccontextmanager, closing
@@ -18,7 +19,7 @@ from datetime import date
 from pathlib import Path
 from typing import Annotated, Literal
 
-from app import db
+from app import db, replay
 from app.analysis import analyse
 from app.events import describe
 from app.helper import HelperUnavailable, ask_helper
@@ -65,8 +66,11 @@ class Question(_Body):
     input_type: Literal["typed", "voice"] = "typed"
 
 
-def create_app(db_path: Path = db.DB_PATH, today: Callable[[], date] = date.today) -> FastAPI:
+def create_app(
+    db_path: Path = db.DB_PATH, today: Callable[[], date] = date.today, replay_speed: float = 1.0
+) -> FastAPI:
     running: dict[str, asyncio.Task] = {}
+    playing: set[str] = set()  # the running ones that are only a saved run
     chat_locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
 
     @asynccontextmanager
@@ -105,9 +109,40 @@ def create_app(db_path: Path = db.DB_PATH, today: Callable[[], date] = date.toda
                 raise NotFound("This run doesn't exist. It may have been deleted.")
         return RunTools(run_id, db_path, today)
 
+    async def stop(run_ids: list[str]) -> None:
+        tasks = [running[i] for i in run_ids if i in running]
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        for i in run_ids:  # a task stopped before its first step can't tidy up after itself
+            running.pop(i, None)
+            playing.discard(i)
+
+    def play_saved_run() -> str:
+        recording = replay.load()
+        with closing(db.connect(db_path)) as conn:
+            run_id = db.create_run(conn, import_csv(SAMPLE.read_bytes()), is_sample=True)
+            replay.begin(conn, run_id, recording)
+
+        async def work() -> None:
+            try:
+                with closing(db.connect(db_path)) as conn:
+                    await replay.play(conn, run_id, recording, replay_speed)
+            except Exception:
+                log.exception("The saved run stopped unexpectedly")
+            finally:
+                playing.discard(run_id)
+                running.pop(run_id, None)
+
+        playing.add(run_id)
+        running[run_id] = asyncio.create_task(work())
+        return run_id
+
     @app.post("/api/runs", status_code=201)
-    async def create_run(request: Request, sample: bool = False) -> dict:
-        """Send the CSV file as the request body, or use ?sample=true."""
+    async def create_run(request: Request, sample: bool = False, saved: bool = False) -> dict:
+        """Send the CSV file as the request body, or use ?sample=true. ?saved=true plays the saved run."""
+        if saved:
+            return {"id": play_saved_run()}
         data = SAMPLE.read_bytes() if sample else b""
         if not sample:
             async for chunk in request.stream():
@@ -124,12 +159,18 @@ def create_app(db_path: Path = db.DB_PATH, today: Callable[[], date] = date.toda
     @app.delete("/api/runs/{run_id}", status_code=204)
     async def delete_run(run_id: str) -> Response:
         tools_for(run_id)
-        if task := running.get(run_id):
-            task.cancel()
-            await asyncio.gather(task, return_exceptions=True)
+        await stop([run_id])
         with closing(db.connect(db_path)) as conn:
             db.delete_run(conn, run_id)
         chat_locks.pop(run_id, None)
+        return Response(status_code=204)
+
+    @app.delete("/api/runs", status_code=204)
+    async def delete_everything() -> Response:
+        await stop(list(running))
+        with closing(db.connect(db_path)) as conn:
+            db.delete_everything(conn)
+        chat_locks.clear()
         return Response(status_code=204)
 
     @app.post("/api/runs/{run_id}/analyse", status_code=202)
@@ -139,7 +180,7 @@ def create_app(db_path: Path = db.DB_PATH, today: Callable[[], date] = date.toda
             if run_id in running or s.run["status"] not in ("imported", "failed"):
                 raise NotAllowed("This run has already been analysed.")
             forecast(goal.pence, goal.date, 0, first_saving_month(s.entries, today()))  # rejects a date that's too soon
-        if running:
+        if running.keys() - playing:
             raise NotAllowed("Another analysis is running. Wait for it to finish.")
 
         async def work() -> None:
@@ -200,7 +241,10 @@ def create_app(db_path: Path = db.DB_PATH, today: Callable[[], date] = date.toda
         if chat_locks[run_id].locked():
             raise NotAllowed("The helper is still answering your last question.")
         async with chat_locks[run_id]:
-            return await ask_helper(tools, question.text, question.screen, question.input_type)
+            try:
+                return await ask_helper(tools, question.text, question.screen, question.input_type)
+            except sqlite3.IntegrityError:  # deleted while the helper was answering, so nothing was saved
+                raise NotFound("This run doesn't exist. It may have been deleted.") from None
 
     return app
 

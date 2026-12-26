@@ -8,7 +8,8 @@ from app import db
 from app.agents import build_agent, helper_model
 from app.figures import all_figures, figures_used, unsupported_amounts
 from app.redaction import remove_numbers
-from app.runner import AgentError, run_agent
+from app.runner import OFFLINE, AgentError, cannot_connect, run_agent
+from app.settings import MissingKeyError
 from app.tools import RunTools
 
 MAX_SECONDS = 90
@@ -37,7 +38,11 @@ async def ask_helper(tools: RunTools, question: str, screen: str, input_type: st
                         prompt + "\n\nYour last answer had an amount that no tool gave you. Use the tools, and copy amounts exactly.",
                         max_calls=6,
                     )
+        except MissingKeyError as error:
+            raise HelperUnavailable(str(error)) from error
         except (AgentError, TimeoutError) as error:
+            if cannot_connect(error):
+                raise HelperUnavailable(f"{OFFLINE}, then ask again.") from error
             limited = "RateLimitError" in str(error)
             raise HelperUnavailable(
                 "The free AI service has reached its limit. Please try again in a few minutes."

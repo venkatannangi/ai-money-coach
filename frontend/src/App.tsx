@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, getRun, type Plan, type Run } from "./api";
 import { Dashboard } from "./Dashboard";
+import { DeleteData } from "./DeleteData";
 import { Helper } from "./Helper";
 import { Start } from "./Start";
 
@@ -11,6 +12,7 @@ export function App() {
   const [runId, setRunId] = useState(idFromAddress);
   const [run, setRun] = useState<Run | null>(null);
   const [problem, setProblem] = useState("");
+  const [deleted, setDeleted] = useState(false);
 
   useEffect(() => {
     const follow = () => setRunId(idFromAddress());
@@ -38,6 +40,7 @@ export function App() {
   useEffect(() => {
     setRun(null);
     if (runId) {
+      setDeleted(false);
       setProblem("");
       void load(runId);
     }
@@ -67,6 +70,11 @@ export function App() {
             {runId && <button onClick={() => void load(runId)}>Try again</button>}
           </div>
         )}
+        {deleted && !runId && (
+          <p className="card" role="status">
+            Your data has been deleted from this computer.
+          </p>
+        )}
         {!runId && (
           <Start
             onCreated={(id) => {
@@ -80,6 +88,17 @@ export function App() {
       </main>
       <Helper key={runId} run={run?.id === runId ? run : null} />
       <footer>
+        <div>
+          <DeleteData
+            onDeleted={() => {
+              newest.current++; // ignore anything still loading
+              setProblem("");
+              setDeleted(true);
+              location.hash = "";
+              scrollTo(0, 0);
+            }}
+          />
+        </div>
         <p>
           <strong>Guidance, not financial advice.</strong> AI Money Coach helps with budgeting and spending. It isn’t
           regulated and doesn’t recommend financial products.

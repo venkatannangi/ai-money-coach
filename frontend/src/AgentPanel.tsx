@@ -68,7 +68,7 @@ export function AgentPanel({ run, onChanged }: { run: Run; onChanged: () => void
       <div className="heading">
         <h2 id="team">Your AI team</h2>
         <span className="quiet">
-          {working ? `Working for ${seconds}s` : `${run.status === "ready" ? "Finished in" : "Stopped after"} ${seconds}s`}
+          {run.recorded_on ? "Saved run" : working ? `Working for ${seconds}s` : `${run.status === "ready" ? "Finished in" : "Stopped after"} ${seconds}s`}
         </span>
         {run.status === "ready" && (
           <button aria-expanded={open} onClick={() => setOpen(!open)}>

@@ -348,6 +348,19 @@ Testing also found and fixed four problems:
 
 **Done when:** the replay plays with Wi-Fi off, and deletion removes the run and its history. **Features are now frozen.**
 
+**Result (26 December 2026): done, with one check left for you.** Checked in a browser with the backend's route to the internet blocked. Wi-Fi itself wasn't switched off, so try that once before the demo.
+
+- **Watch a saved run** is on the start screen and beside a failed analysis. It plays a real AI run from 26 December in about 14 seconds, always with a "Saved run" label.
+- The saved file is `sample-data/replay.json`. It holds only what the agents decided; Python works out every amount again.
+- The plan from a saved run can be approved, edited and rejected as usual. It would save £205.65 a month, against £171.43 needed.
+- **Delete my data** removes every run on this computer, after asking first. It also says what it can't remove: Groq's own logs.
+- With no internet, the analysis stops in about 6 seconds and the helper answers at once, and both say to check the connection.
+
+**Carry forward**
+
+- The helper needs the internet, even during a saved run.
+- The forecast uses today's date, so make a new saved run if the demo is much later than January 2027.
+
 ### Hour 15: Measure and fix
 
 | Check | Target |
