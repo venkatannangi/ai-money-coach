@@ -29,6 +29,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 
 MAX_ITEMS = 40
 MAX_ACTIONS = 5
+MAX_UNSORTED_NAMES = 30  # enough for the Helper to spot a shop by name without a long prompt
 MIN_ACTIONS = 3
 MIN_TRIM_SPEND_PENCE = 4000  # trimming a category smaller than this a month barely helps
 # Agents may only suggest gentle cuts to everyday needs. The user can still explore more.
@@ -637,7 +638,8 @@ class RunTools:
         return _answer(run)
 
     def query_spending(self, category: Literal[("", *CATEGORIES, "Needs review")], merchant: str, month: str) -> dict:
-        """Total spending after refunds. Use "" for any filter you don't need. Month looks like 2026-11."""
+        """Total spending after refunds. Merchant matches part of a name, such as "gym".
+        Use "" for any filter you don't need. Month looks like 2026-11."""
         def run():
             if category and category not in (*CATEGORIES, "Needs review"):
                 raise ToolProblem(f"Unknown category. Use one of: {', '.join(CATEGORIES)}, Needs review.")
@@ -653,23 +655,28 @@ class RunTools:
                     and merchant.casefold() in e.merchant.casefold()
                     and (not month or f"{e.date:%Y-%m}" == month)
                 ]
-                unsorted = sum(
-                    e.category is None and (not month or f"{e.date:%Y-%m}" == month) for e in s.entries
-                ) if category and category != "Needs review" else 0
+                unnamed = [
+                    e.merchant for e in s.entries if e.category is None and (not month or f"{e.date:%Y-%m}" == month)
+                ] if category and category != "Needs review" else []
+                unsorted = len(unnamed)
                 # The app adds this to the answer itself, so the user always sees it.
                 caution = {
-                    "warning": f"{unsorted} payment{' has' if unsorted == 1 else 's have'} no category yet, so this may be incomplete."
+                    "warning": f"{unsorted} payment{' has' if unsorted == 1 else 's have'} no category yet, so this may be incomplete.",
+                    "no_category_yet": sorted(set(unnamed))[:MAX_UNSORTED_NAMES],
+                    "next_step": "If one of those names fits the question, search again with it as the merchant and no category.",
                 } if unsorted else {}
                 if not found:
                     return {"payments": 0, "note": "No matching payments."} | caution
                 totals = overview(found)
+                names = {e.merchant for e in found} if merchant else set()
+                regular = {r.merchant: pounds(r.monthly_pence) for r in s.recurring.values() if r.active and r.merchant in names}
                 largest = sorted(found, key=lambda e: -abs(e.amount_pence))[:5]
                 return {
                     "payments": len(found),
                     "money_out": pounds(totals.money_out_pence),
                     "money_in": pounds(totals.money_in_pence),
                     "largest": [f"{e.date:%d %b} {e.merchant} {pounds(abs(e.amount_pence))}" for e in largest],
-                } | caution
+                } | ({"regular_monthly_payments": regular} if regular else {}) | caution
         return _answer(run)
 
     def get_plan(self) -> dict:
@@ -708,11 +715,17 @@ class RunTools:
                     actions = [a for a in actions if not (isinstance(a, TrimCategory) and a.category == trim_category)]
                     actions.append(TrimCategory(trim_category, trim_percent))
                 plan = price_plan(actions, s.entries)
+                # The Helper once compared the plans itself and picked the wrong figure, so Python does it.
+                open_actions = [s.action_from_row(row) for row in rows.values() if row["status"] != "rejected"]
+                change = plan.total_monthly_pence - price_plan(open_actions, s.entries).total_monthly_pence
                 return {
                     "note": "This is a what-if. Nothing has changed.",
                     "actions": [
                         {"action": _describe(a), "saves_per_month": pounds(p)} for a, p in zip(actions, plan.monthly_pence)
                     ],
                     "total_per_month": pounds(plan.total_monthly_pence),
+                    "compared_with_current_plan": (
+                        f"Saves {pounds(abs(change))} a month {'more' if change > 0 else 'less'}." if change else "Saves the same."
+                    ),
                 } | s.goal_result(plan.total_monthly_pence)
         return _answer(run)

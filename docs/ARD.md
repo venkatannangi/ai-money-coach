@@ -216,8 +216,8 @@ Private model reasoning is never shown.
 
 Chat and voice are two ways into the same Helper agent, so they give the same answers and follow the same rules.
 
-1. The user types, or presses the microphone button and speaks.
-2. For voice, the browser turns speech into text. The user sees the text and can correct it.
+1. The user types in the **Chat** tab, or presses the microphone in the **Voice** tab and speaks. Both tabs share one conversation.
+2. For voice, the browser turns speech into text and shows it. In the Voice tab it's sent after two seconds without a new word, unless they press **Stop** first. The **Speak** button in Chat lets them check or correct the text before sending.
 3. The question goes to the Helper, with the name of the current screen.
 4. The Helper calls read-only tools and writes a short answer.
 5. The backend checks the figures, then the app shows the answer.
@@ -229,9 +229,9 @@ Chat and voice are two ways into the same Helper agent, so they give the same an
 
 **Voice limits**
 
-- Speech recognition isn't supported by every browser. The demo uses desktop Chrome with British English; elsewhere the microphone button is hidden and typing still works.
+- Speech recognition isn't supported by every browser. The demo uses desktop Chrome with British English; elsewhere the Voice tab says so, Chat hides its **Speak** button, and typing still works.
 - By default, the browser may send audio to its own online speech service. The app says so before first use and never stores audio.
-- It works in turns: press, speak, listen. Live, interruptible conversation would need a paid speech service and is out of scope.
+- It works in turns: press, speak, listen. The microphone never turns on again by itself. Live, interruptible conversation would need a paid speech service and is out of scope.
 
 ## 13. Cost and free limits
 

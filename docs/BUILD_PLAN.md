@@ -389,7 +389,7 @@ If everything passes with time left, add **one** P1 feature. Drafting a cancella
 | Planted issues | Pass in one real run: 4 of 4, no false alarms among the original payments |
 | Hidden instruction test | Pass in one real run: five planted payments changed nothing |
 | Helper | 7 of 10 asked. 6 right first time; the other was fixed and then right. **3 still to ask** |
-| Voice | **To do by the user:** five spoken questions in Chrome |
+| Voice | Two real spoken questions in the new Voice tab. The first was cut off by a short pause, so listening now waits two seconds. The second was sent whole, but Vidura missed the gym payments and repeated a warning. Fixed: the same question, sent as text to real AI, now gives £34.99 a month. "What if I keep the gym?" first added a wrong comparison (£7.67 less instead of £28.00). Python now works out the difference, and one repeat with real AI, sent as text, was correct: £177.65 a month and on track. **To do by the user:** five spoken questions in Chrome |
 | Free limits | 10 calls in the run measured. The large model needs about 6 a run, so about 16 runs a day |
 | Speed | **Not met in this run:** 127 seconds, with two avoidable AI retries. Earlier ordinary runs took 65 to 68 seconds |
 | Reliability | **To do:** five full runs in a row |

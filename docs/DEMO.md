@@ -30,7 +30,7 @@ Say the words after **Say**. Steps in **Do** happen while you talk.
 
 ### 4. Ask Vidura (1:25 to 1:55)
 
-**Do:** Choose **Ask Vidura**, then **Speak**. Wait for the question to appear, then choose **Ask**.
+**Do:** Choose **Ask Vidura**, then **Voice**. Press the microphone and ask. Your question is sent when you stop talking.
 
 **Say:** "But Priya loves her gym. So let's ask."
 

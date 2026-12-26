@@ -243,6 +243,24 @@ def test_an_answer_from_unsorted_payments_says_so(client, monkeypatch):
     assert answer["text"].startswith("You spent £130.85. ") and "no category yet, so this may be incomplete" in answer["text"]
 
 
+def test_a_gym_with_no_category_yet_can_be_found_by_name(client, monkeypatch):
+    seen = []
+
+    def step(request):
+        seen.append(str(request.contents))
+        return "You spend £34.99 a month on Ironleaf Gym."
+
+    month = lambda m: ("query_spending", {"category": "Health and fitness", "merchant": "", "month": m})
+    steps = [month("2026-10"), month("2026-11"), ("query_spending", {"category": "", "merchant": "gym", "month": ""}), step]
+    monkeypatch.setattr(agents, "model_for", lambda role, name=None: RoleModel(model=role, role=role, steps=steps, log=[]))
+    run = client.post("/api/runs?sample=true").json()["id"]
+    reply = client.post(f"/api/runs/{run}/messages", json={"text": "How much is my gym each month?"}).json()
+    assert "no_category_yet" in seen[0] and "IRONLEAF GYM" in seen[0]
+    # Two searches with different counts give one warning, not two.
+    assert reply["text"] == "You spend £34.99 a month on Ironleaf Gym. Some payments have no category yet, so this may be incomplete."
+    assert 3499 in [figure["pence"] for figure in reply["figures"]]
+
+
 def test_the_helper_is_told_which_months_the_statement_covers(live):
     seen = []
 

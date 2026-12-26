@@ -16,6 +16,9 @@ from app.tools import RunTools
 MAX_SECONDS = 90
 UNCHECKED = "I couldn't check that answer against your data, so here are the figures I found."
 
+# Each search counts the payments it couldn't place. Several counts together would only confuse.
+SEVERAL_WARNINGS = "Some payments have no category yet, so this may be incomplete."
+
 
 class HelperUnavailable(RuntimeError):
     """A message that is safe to show the user."""
@@ -54,8 +57,10 @@ async def ask_helper(tools: RunTools, question: str, screen: str, input_type: st
         text, figures = result.reply, figures_used(result.reply, result.tool_results)
         if unsupported_amounts(text, result.tool_results):
             text, figures = UNCHECKED, all_figures(result.tool_results)
-        warnings = dict.fromkeys(r["warning"] for r in result.tool_results if r.get("warning"))
-        text = " ".join([text, *(w for w in warnings if w not in text)])
+        warnings = {r["warning"] for r in result.tool_results if r.get("warning")}
+        warning = warnings.pop() if len(warnings) == 1 else SEVERAL_WARNINGS if warnings else ""
+        if warning and warning not in text:
+            text = f"{text} {warning}"
         now = datetime.now(timezone.utc).isoformat()
         with conn:
             conn.executemany(

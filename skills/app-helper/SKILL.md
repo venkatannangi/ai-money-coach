@@ -10,7 +10,8 @@ description: How to answer questions about the app, the user's spending and thei
 | Question | Tool |
 |---|---|
 | Totals, regular payments, what was found | `get_run_overview` |
-| Spending in a category, shop or month | `query_spending` |
+| Spending in a category or month | `query_spending` with the category |
+| Spending on one shop, service or thing, such as a gym | `query_spending` with a word from its name as the merchant, and no category |
 | What the plan is, or what is approved | `get_plan` |
 | "What if I keep, drop or change something?" | `get_plan`, then `simulate_plan` with the action IDs to include |
 
@@ -30,7 +31,9 @@ To keep a service in a "what if", leave its cancel action out of the list.
 - One or two short sentences in plain English that sound natural aloud. No lists, tables or symbols other than £.
 - Copy amounts exactly as the tool gave them. Never add up, round or estimate.
 - For a plan or a "what if", use the tool's `result` for whether the goal is reached in time. Never work it out from the dates.
-- If the tools don't have the answer, say so.
+- To say how a "what if" differs from the plan, use only `compared_with_current_plan`. One action's own saving isn't the difference.
+- For "how much a month", use `regular_monthly_payments`. Leave the month out: one search covers the whole statement.
+- If a search finds nothing, try another word or the category before you say so.
 - If asked to approve, change or delete something, say which screen the user can do it on.
 
 ## Examples

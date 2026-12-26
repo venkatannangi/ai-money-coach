@@ -17,7 +17,7 @@ Vidura is the app's AI money guide. Users see this one name for both the lead Co
 - **Finds possible waste:** price rises, possible duplicate payments, regular payments worth a second look, and similar services.
 - **Suggests a plan** of up to five changes, and works out whether they reach your goal in time.
 - **Shows the agents working**, live.
-- **Answers questions** by typing or voice, such as "What if I keep the gym?"
+- **Answers questions** in a Chat tab or a Voice tab, such as "What if I keep the gym?" In Voice, press the microphone, speak, and hear the answer
 - **Plays a saved run** of the sample data, with no AI or internet.
 - **Deletes everything** it has stored on your computer, with one button.
 

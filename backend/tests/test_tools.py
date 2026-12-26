@@ -353,6 +353,7 @@ def test_helper_answers_from_real_figures(ready):
     assert ready.tools.query_spending("Eating out", "", "")["money_out"] == "£810.00"
     assert ready.tools.query_spending("", "flixora", "2026-12")["money_out"] == "£12.99"
     assert ready.tools.query_spending("", "nowhere", "")["payments"] == 0
+    assert ready.tools.query_spending("", "gym", "")["regular_monthly_payments"] == {"Ironleaf Gym": "£34.99"}
     assert "error" in ready.tools.query_spending("Cars", "", "") and "error" in ready.tools.query_spending("", "", "November")
     overview = ready.tools.get_run_overview()
     assert (overview["money_in"], overview["money_out"], overview["payments_with_unsure_category"]) == ("£7,275.00", "£6,745.36", 0)
@@ -366,7 +367,23 @@ def test_what_if_changes_nothing(ready):
     assert ready.tools.simulate_plan(ids[:-1], "", 0)["total_per_month"] == "£172.98"
     assert ready.tools.simulate_plan(ids, "Eating out", 30)["total_per_month"] == "£216.48"
     assert "error" in ready.tools.simulate_plan(ids, "Housing", 10)
+    compared = lambda *plan: ready.tools.simulate_plan(*plan)["compared_with_current_plan"]
+    assert compared(ids, "", 0) == "Saves the same."
+    assert compared(ids[:-1], "", 0) == "Saves £30.00 a month less."
+    assert compared(ids, "Eating out", 30) == "Saves £13.50 a month more."
     assert "\n".join(ready.conn.iterdump()) == before
+
+
+def test_a_what_if_compares_whole_plans_not_one_action(ready):
+    """Keeping the gym leaves more to trim in its category, so the difference isn't the gym's own £34.99."""
+    options = {o["action"]: o["option_id"] for f in ready.tools.list_findings()["findings"] for o in f["options"]}
+    gym = options["Cancel Ironleaf Gym"]
+    choices = [(gym, 0), ("trim-health-and-fitness", 20), ("trim-eating-out", 30), ("trim-shopping", 30)]
+    ready.tools.save_actions([{"option_id": o, "percent": p, "reason": "A gentle place to start.", "effort": "easy"} for o, p in choices])
+    actions = ready.tools.get_plan()["actions"]
+    keep = [a["action_id"] for a in actions if "Gym" not in a["action"]]
+    assert len(keep) == len(actions) - 1 == 3
+    assert ready.tools.simulate_plan(keep, "", 0)["compared_with_current_plan"] == "Saves £28.00 a month less."
 
 
 def test_only_approved_actions_count(ready):
