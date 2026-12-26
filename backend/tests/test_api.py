@@ -242,6 +242,18 @@ def test_an_answer_from_unsorted_payments_says_so(client, monkeypatch):
     assert answer["text"].startswith("You spent £130.85. ") and "no category yet, so this may be incomplete" in answer["text"]
 
 
+def test_the_helper_is_told_which_months_the_statement_covers(live):
+    seen = []
+
+    def step(request):
+        seen.append(str(request.contents))
+        return "I can help with that."
+
+    live.steps["helper"][:] = [step]
+    live.client.post(f"{live.url}/messages", json={"text": "What about December?"})
+    assert "2026-10, 2026-11, 2026-12" in seen[0]
+
+
 def test_an_invented_amount_is_corrected_once(live):
     live.steps["helper"][:] = [ASK, "About £950.", ASK, "You spent £900.00."]
     assert live.client.post(f"{live.url}/messages", json={"text": "Groceries?"}).json()["text"] == "You spent £900.00." + WARNING

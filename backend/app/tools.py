@@ -159,6 +159,13 @@ class _Snapshot:
         return {r.ids[0]: r for r in find_recurring(self.entries)}
 
     @cached_property
+    def months_covered(self) -> list[str]:
+        """Every month from the first payment to the last, such as 2026-10."""
+        first, last = min(e.date for e in self.entries), max(e.date for e in self.entries)
+        numbers = range(first.year * 12 + first.month - 1, last.year * 12 + last.month)
+        return [f"{n // 12}-{n % 12 + 1:02}" for n in numbers]
+
+    @cached_property
     def candidates(self) -> dict[str, Candidate]:
         return {candidate_id(c): c for c in find_candidates(self.entries)}
 
@@ -518,10 +525,23 @@ class RunTools:
         return _answer(run)
 
     def _priced(self, s: _Snapshot, choices: list) -> tuple[list, object]:
-        if len(choices) > MAX_ACTIONS:
-            raise ToolProblem(f"Choose at most {MAX_ACTIONS} actions.")
         chosen = s.choose(choices)
         return chosen, price_plan([action for *_, action in chosen], s.entries)
+
+    def _best(self, s: _Snapshot, choices: list) -> list:
+        """If there are too many actions, keep the ones that save most, with at least one from the findings.
+
+        Refusing them would mean another AI call, which can take a minute.
+        """
+        if len(choices) <= MAX_ACTIONS:
+            return choices
+        chosen, plan = self._priced(s, choices)
+        ranked = sorted(range(len(choices)), key=lambda i: -plan.monthly_pence[i])
+        kept = ranked[:MAX_ACTIONS]
+        from_findings = [i for i in ranked if chosen[i][1] is not None]
+        if from_findings and not set(from_findings) & set(kept):
+            kept[-1] = from_findings[0]
+        return [choices[i] for i in sorted(kept)]
 
     def _reach_goal(self, s: _Snapshot, chosen: list, plan) -> tuple[list, object]:
         """If the plan falls short, raise the trims the Planner chose, in steps of 5, up to their limits.
@@ -560,7 +580,7 @@ class RunTools:
             with self._writing() as s:
                 if any(row["status"] != "proposed" for row in s.saved_actions):
                     raise ToolProblem("The user has started reviewing the plan, so it can't be replaced.")
-                good = s.one_per_finding(good)
+                good = self._best(s, s.one_per_finding(good))
                 reasons = [check_reason(choice.reason) for choice in good]
                 possible = len(s.findings) + len(s.trim_options)
                 if len(good) < min(MIN_ACTIONS, possible):
@@ -589,6 +609,11 @@ class RunTools:
         return _answer(run)
 
     # --- Helper (read-only) ---
+
+    def months_covered(self) -> list[str]:
+        """For the Helper's prompt, so "December" means the right year. Not offered as a tool."""
+        with self._reading() as s:
+            return s.months_covered
 
     def get_run_overview(self) -> dict:
         """Show the statement's dates, totals, spending by category and regular payments."""
@@ -619,6 +644,9 @@ class RunTools:
             if month and not re.fullmatch(r"\d{4}-(?:0[1-9]|1[0-2])", month):
                 raise ToolProblem("Month must look like 2026-11.")
             with self._reading() as s:
+                covered = s.months_covered
+                if month and month not in covered:  # usually a guess at the wrong year
+                    raise ToolProblem(f"The statement only covers {', '.join(covered)}. Use one of these, or say it isn't covered.")
                 found = [
                     e for e in s.entries
                     if (not category or (e.category or "Needs review") == category)

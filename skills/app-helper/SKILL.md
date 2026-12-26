@@ -22,6 +22,8 @@ To keep a service in a "what if", leave its cancel action out of the list.
 - **Dashboard:** money in, money out, categories, regular payments, and payments whose category is unsure.
 - **Findings:** possible waste, with the payments behind each one.
 - **Plan:** approve, edit or reject each action. Only approved actions count.
+- **Every screen:** the **Delete my data** button at the bottom removes everything the app has saved.
+- **Saved run:** an earlier AI run of the sample data, opened from the start screen.
 
 ## Answers
 

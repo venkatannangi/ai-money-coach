@@ -118,7 +118,7 @@ summary { cursor: pointer; font-weight: 600; }
 .item-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 16px; }
 .items details table { margin-top: 8px; }
 .items summary { font-size: 0.875rem; }
-.plan:focus, .action:focus { outline: none; }
+.plan:focus:not(:focus-visible), .action:focus:not(:focus-visible) { outline: none; }
 .buttons, .edit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .items .buttons, .items .edit { margin-top: 12px; }
 .edit { align-items: end; }

@@ -28,7 +28,9 @@ async def ask_helper(tools: RunTools, question: str, screen: str, input_type: st
             "SELECT role, text FROM chat_messages WHERE run_id = ? ORDER BY id DESC LIMIT 4", (tools._run_id,)
         ).fetchall()
         history = "".join(f"{m['role']}: {m['text']}\n" for m in reversed(recent))
-        prompt = (f"Earlier messages:\n{history}\n" if history else "") + f"Screen: {screen}\nQuestion: {question}"
+        prompt = (f"Earlier messages:\n{history}\n" if history else "") + (
+            f"Statement months: {', '.join(tools.months_covered())}\nScreen: {screen}\nQuestion: {question}"
+        )
         try:
             async with asyncio.timeout(MAX_SECONDS):
                 result = await run_agent(build_agent("helper", tools, model=helper_model()), prompt, max_calls=6)

@@ -206,7 +206,6 @@ def test_an_invalid_plan_saves_nothing(ready):
     plan = ready.plan()
     rejected = {
         "at least 3": plan[:2],
-        "at most 5": plan + [plan[0] | {"option_id": "trim-transport", "percent": 5}],
         "from 5 to 10": plan[:4] + [plan[4] | {"percent": 50}],
         "percent must be 0": [plan[0] | {"percent": 10}, *plan[1:]],
         "from the findings": [plan[0] | {"option_id": f"trim-{c}", "percent": 10} for c in ("groceries", "shopping", "eating-out")],
@@ -263,6 +262,28 @@ def test_python_raises_the_cuts_when_a_plan_falls_short(ready):
     assert cuts["Groceries"] <= 10 and all(5 <= percent <= 30 for percent in cuts.values())
     saving = sum(a["monthly_saving_pence"] for a in ready.rows("actions"))
     assert saving >= 17143 and pounds(saving) == result["total_per_month"]
+
+
+def test_only_the_five_biggest_savings_are_kept(ready):
+    small = ready.plan()[0] | {"option_id": "trim-transport", "percent": 5}
+    assert ready.tools.save_actions([small, *ready.plan()])["saved"] == 5
+    actions = [a["action"] for a in ready.tools.get_plan()["actions"]]
+    assert actions[0] == "Cancel Ironleaf Gym" and not any("Transport" in a for a in actions)
+
+
+def test_a_finding_is_always_kept(ready):
+    query = ready.option("Ask Hollin & Finch Opticians about a possible duplicate", "duplicate")
+    cuts = [("eating-out", 30), ("shopping", 30), ("groceries", 10), ("transport", 10), ("health-and-fitness", 30)]
+    choice = ready.plan()[0]
+    result = ready.tools.save_actions([choice | {"option_id": query}] + [choice | {"option_id": f"trim-{c}", "percent": p} for c, p in cuts])
+    assert result["saved"] == 5 and ready.rows("actions")[0]["type"] == "query_charge"
+
+
+def test_a_month_outside_the_statement_is_refused_not_counted_as_nothing(ready):
+    # Found with real AI: asked about December, the Helper guessed 2025 and said nothing was spent.
+    wrong = ready.tools.query_spending("Eating out", "", "2025-12")
+    assert "only covers 2026-10, 2026-11, 2026-12" in wrong["error"]
+    assert ready.tools.query_spending("Eating out", "", "2026-12")["money_out"] == "£304.50"
 
 
 def test_a_late_plan_is_called_late_in_words(ready):

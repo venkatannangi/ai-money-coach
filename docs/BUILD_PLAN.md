@@ -348,7 +348,7 @@ Testing also found and fixed four problems:
 
 **Done when:** the replay plays with Wi-Fi off, and deletion removes the run and its history. **Features are now frozen.**
 
-**Result (26 December 2026): done, with one check left for you.** Checked in a browser with the backend's route to the internet blocked. Wi-Fi itself wasn't switched off, so try that once before the demo.
+**Result (26 December 2026): done.** Checked in a browser with the backend's route to the internet blocked. The user then tried the saved run in Chrome with Wi-Fi off, and reported that it worked.
 
 - **Watch a saved run** is on the start screen and beside a failed analysis. It plays a real AI run from 26 December in about 14 seconds, always with a "Saved run" label.
 - The saved file is `sample-data/replay.json`. It holds only what the agents decided; Python works out every amount again.
@@ -379,6 +379,36 @@ Testing also found and fixed four problems:
 Fix failures in that order. If the run is too slow, follow the tuning order in ARD section 15. If quality is poor, shorten that agent's task or swap its model.
 
 If everything passes with time left, add **one** P1 feature. Drafting a cancellation message is the best choice for the demo.
+
+**Result so far (26 December 2026): not finished.** The day's free AI allowance ran out before the five full runs could be done.
+
+| Check | Result |
+|---|---|
+| Totals | Pass: every total, month and category matches the answer key |
+| Categories | Pass in one real run: 129 of 129 |
+| Planted issues | Pass in one real run: 4 of 4, no false alarms among the original payments |
+| Hidden instruction test | Pass in one real run: five planted payments changed nothing |
+| Helper | 7 of 10 asked. 6 right first time; the other was fixed and then right. **3 still to ask** |
+| Voice | **To do by the user:** five spoken questions in Chrome |
+| Free limits | 10 calls in the run measured. The large model needs about 6 a run, so about 16 runs a day |
+| Speed | **Not met in this run:** 127 seconds, with two avoidable AI retries. Earlier ordinary runs took 65 to 68 seconds |
+| Reliability | **To do:** five full runs in a row |
+| Keyboard use | Pass: saved run, approve, edit, helper and delete question, all without a mouse |
+
+**Fixed**
+
+- The helper said nothing was spent on eating out in December, because it looked in the wrong year. It is now told which months the statement covers, and a month outside them gives an error instead of zero.
+- The Planner chose six actions and had to be asked again. Python now keeps the five that save most, including at least one from the findings. Tested without AI only.
+- The focus outline was missing on an action just after approving it by keyboard.
+- The helper's skill now mentions **Delete my data** and the saved run.
+
+**To finish**, once the allowance is back, from the `backend` folder:
+
+1. `../.venv/bin/python -m checks.hour15 left` shows what is left. Five runs need about 30 calls on `gpt-oss-120b`.
+2. `../.venv/bin/python -m checks.hour15 runs 5` does the five runs, in about 10 minutes.
+3. `../.venv/bin/python -m checks.hour15 helper 6 7 10` asks the last three questions.
+
+The project also has a [README](../README.md) now, with setup steps, how it works and these results.
 
 ### Hour 16: Rehearse the demo
 
