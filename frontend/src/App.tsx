@@ -60,6 +60,7 @@ export function App() {
     <>
       <header className="top">
         <a className="brand" href="#">
+          <img src="/logo.svg" alt="" width="52" height="52" />
           {APP_NAME}
         </a>
         {runId && <a href="#">Use another statement</a>}
